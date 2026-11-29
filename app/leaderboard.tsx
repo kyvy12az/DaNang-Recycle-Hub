@@ -8,7 +8,6 @@ import {
   Animated,
   Easing,
   ActivityIndicator,
-  StatusBar,
   Dimensions,
   Image,
 } from 'react-native';
@@ -18,6 +17,7 @@ import { Leaf, RefreshCw, Crown, Trophy, Medal, Award, TrendingUp, AlertCircle }
 import Colors from '@/constants/colors';
 import { useSocket } from '@/hooks/useSocket';
 import { useAuth } from '@/contexts/AuthContext';
+import BackButton from '@/components/BackButton';
 
 const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'http://172.26.40.30:5000').replace(/\/$/, '');
 const { width } = Dimensions.get('window');
@@ -137,8 +137,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 18,
   },
+  headerHeading: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  headerText: { flex: 1 },
+  headerWithTabs: { marginBottom: 18 },
   headerTitle: {
     fontSize: 24,
     fontWeight: '900',
@@ -556,9 +558,9 @@ function CrownIcon() {
 
 function MedalIcon({ rank }: { rank: 1 | 2 | 3 }) {
   const configs = {
-    1: { image: require('../../assets/images/pictures/cup_gold.png') },
-    2: { image: require('../../assets/images/pictures/cup_bac.png') },
-    3: { image: require('../../assets/images/pictures/cup_dong.png') },
+    1: { image: require('../assets/images/pictures/cup_gold.png') },
+    2: { image: require('../assets/images/pictures/cup_bac.png') },
+    3: { image: require('../assets/images/pictures/cup_dong.png') },
   };
   const c = configs[rank];
   return (
@@ -786,9 +788,46 @@ export default function RankingScreen() {
     }
   }, [data?.my]);
 
+  const showTabs = !error && (!loading || Boolean(data));
+  const header = (
+    <LinearGradient colors={['#1B5E20', '#2E7D32']} style={[styles.header, { paddingTop: insets.top + 12 }]}>
+      <View style={[styles.headerInner, showTabs && styles.headerWithTabs]}>
+        <View style={styles.headerHeading}>
+          <BackButton color={Colors.white} size={28} />
+          <View style={styles.headerText}>
+            <Text style={styles.headerTitle}>Bảng Xếp Hạng</Text>
+            {showTabs && <Text style={styles.headerSub}>{data?.label || 'Hệ sinh thái bảo vệ môi trường'}</Text>}
+          </View>
+        </View>
+        {showTabs && !isEmpty && (
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Làm mới bảng xếp hạng" style={styles.refreshBtn} onPress={() => fetchLeaderboard(period)}>
+            <RefreshCw size={18} color={Colors.white} />
+          </TouchableOpacity>
+        )}
+      </View>
+      {showTabs && (
+        <View style={styles.tabBar}>
+          {(['weekly', 'monthly', 'yearly'] as Period[]).map(p => (
+            <TouchableOpacity
+              key={p}
+              style={[styles.tab, period === p && styles.tabActive]}
+              onPress={() => p !== period && setPeriod(p)}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.tabText, period === p && styles.tabTextActive]}>
+                {p === 'weekly' ? 'Tuần' : p === 'monthly' ? 'Tháng' : 'Năm'}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+    </LinearGradient>
+  );
+
   if (loading && !data) {
     return (
       <View style={styles.container}>
+        {header}
         <View style={styles.loadingCenter}>
           <ActivityIndicator size="large" color="#2E7D32" />
           <Text style={styles.loadingText}>Đang tải dữ liệu bảng xếp hạng...</Text>
@@ -800,6 +839,7 @@ export default function RankingScreen() {
   if (error) {
     return (
       <View style={styles.container}>
+        {header}
         <View style={styles.emptyWrap}>
           <AlertCircle size={48} color="#D32F2F" />
           <Text style={styles.emptyTitle}>Đã xảy ra lỗi</Text>
@@ -815,23 +855,7 @@ export default function RankingScreen() {
   if (isEmpty) {
     return (
       <View style={styles.container}>
-        <LinearGradient colors={['#1B5E20', '#2E7D32']} style={[styles.header, { paddingTop: insets.top + 12 }]}>
-          <View style={styles.headerInner}>
-            <View>
-              <Text style={styles.headerTitle}>Bảng Xếp Hạng</Text>
-              <Text style={styles.headerSub}>Hệ sinh thái bảo vệ môi trường</Text>
-            </View>
-          </View>
-          <View style={styles.tabBar}>
-            {(['weekly', 'monthly', 'yearly'] as Period[]).map(p => (
-              <TouchableOpacity key={p} style={[styles.tab, period === p && styles.tabActive]} onPress={() => setPeriod(p)}>
-                <Text style={[styles.tabText, period === p && styles.tabTextActive]}>
-                  {p === 'weekly' ? 'Tuần' : p === 'monthly' ? 'Tháng' : 'Năm'}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </LinearGradient>
+        {header}
         <View style={styles.emptyWrap}>
           <Text style={styles.emptyIcon}>🍃</Text>
           <Text style={styles.emptyTitle}>Chưa có dữ liệu xếp hạng</Text>
@@ -850,37 +874,7 @@ export default function RankingScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" />
-      
-      <LinearGradient
-        colors={['#1B5E20', '#2E7D32']}
-        style={[styles.header, { paddingTop: insets.top + 12 }]}
-      >
-        <View style={styles.headerInner}>
-          <View>
-            <Text style={styles.headerTitle}>Bảng Xếp Hạng</Text>
-            <Text style={styles.headerSub}>{data?.label || 'Hệ sinh thái bảo vệ môi trường'}</Text>
-          </View>
-          <TouchableOpacity style={styles.refreshBtn} onPress={() => fetchLeaderboard(period)}>
-            <RefreshCw size={18} color="#fff" />
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.tabBar}>
-          {(['weekly', 'monthly', 'yearly'] as Period[]).map(p => (
-            <TouchableOpacity
-              key={p}
-              style={[styles.tab, period === p && styles.tabActive]}
-              onPress={() => p !== period && setPeriod(p)}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.tabText, period === p && styles.tabTextActive]}>
-                {p === 'weekly' ? 'Tuần' : p === 'monthly' ? 'Tháng' : 'Năm'}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      </LinearGradient>
+      {header}
 
       <ScrollView
         showsVerticalScrollIndicator={false}

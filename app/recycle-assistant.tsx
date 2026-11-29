@@ -221,7 +221,7 @@ export default function RecycleAssistantScreen() {
             {turns.map(turn => (
               <View key={turn.id} style={styles.turn}>
                 <View style={styles.userBubble}>
-                  <Text style={styles.body}>{turn.user.query || turn.user.district || 'Dùng vị trí hiện tại'}</Text>
+                  <Text style={[styles.body, styles.userBubbleText]}>{turn.user.query || turn.user.district || 'Dùng vị trí hiện tại'}</Text>
                 </View>
                 {turn.assistant ? (
                   <AssistantRow><AssistantReply reply={turn.assistant} openListing={openListing} /></AssistantRow>
@@ -395,8 +395,9 @@ const styles = StyleSheet.create({
   assistantContent: { flex: 1, minWidth: 0 },
   userBubble: {
     alignSelf: 'flex-end', maxWidth: '88%', paddingHorizontal: 14, paddingVertical: 10,
-    borderRadius: 16, borderBottomRightRadius: 4, backgroundColor: '#E8F5E9',
+    borderRadius: 16, borderBottomRightRadius: 4, backgroundColor: Colors.primaryLight,
   },
+  userBubbleText: { color: Colors.white },
   reply: { gap: 8 },
   assistantBubble: {
     alignSelf: 'flex-start', maxWidth: '94%', paddingHorizontal: 14, paddingVertical: 10, gap: 8,

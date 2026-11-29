@@ -140,3 +140,13 @@ Dùng nút trò chuyện ở góc dưới bên phải trang chủ. App gọi Exp
 đặt `RECYCLE_CHAT_SERVICE_URL` trong `.env` gốc thành URL FastAPI mà Express truy cập được.
 Khởi động lại cả hai backend sau khi cập nhật. Khi dùng điện thoại, đặt
 `EXPO_PUBLIC_API_URL` thành URL Express mà điện thoại truy cập được rồi tải lại Expo.
+
+### Tạo lịch thu gom nháp từ một tin nhắn
+
+Chạy cả Express và FastAPI. Trong Postman, dùng Bearer Token và gửi
+`POST /api/pickup-schedules/:listingId/:otherUserId/draft` đến Express với
+body `{"messageId":"<ID tin nhắn hẹn>"}`. Express xác minh quyền đọc tin
+nhắn rồi gọi LangGraph. Graph chạy tool LangChain `extract_pickup_schedule`
+với OpenAI, sau đó kiểm tra thời gian trước khi trả ngày giờ và địa chỉ nháp.
+Khi AI không tìm thấy địa chỉ, Express dùng địa chỉ của bài đăng làm gợi ý.
+Gửi lời hẹn, xác nhận và nhắc lịch vẫn do API lịch thu gom xử lý.

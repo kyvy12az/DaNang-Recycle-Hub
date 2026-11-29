@@ -10,7 +10,7 @@ const NotificationSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ["listing_status", "order_status", "general", "order_accepted", "order_created"],
+      enum: ["listing_status", "order_status", "general", "order_accepted", "order_created", "pickup_reminder"],
       default: "general",
     },
     listingId: {

@@ -1,15 +1,15 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useCallback, useState, useRef, useEffect } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TextInput,
   TouchableOpacity, KeyboardAvoidingView, Platform, Alert,
-  Modal, Linking, Animated, ActivityIndicator,
+  Modal, Linking, Animated, ActivityIndicator, AppState,
 } from 'react-native';
 import { useLocalSearchParams, Stack } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import * as ImagePicker from 'expo-image-picker';
-import { Send, Phone, ImagePlus, ChevronRight } from 'lucide-react-native';
+import { Send, Phone, ImagePlus, ChevronRight, CalendarClock } from 'lucide-react-native';
 import Colors from '@/constants/colors';
 import { ChatMessage } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
@@ -17,9 +17,28 @@ import { useSocket } from '@/contexts/SocketContext';
 import { supabase } from '@/lib/supabase';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BackButton from '@/components/BackButton';
+import PickupSchedulePanel, { type PickupReminder } from '@/components/PickupSchedulePanel';
 
 const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL || 'http://172.26.40.30:5000').replace(/\/$/, '');
 const BUCKET = 'message-images';
+type ConversationMessage = ChatMessage & {
+  kind?: 'pickup_reminder';
+  serverId?: string;
+  clientMessageId?: string;
+  sendFailed?: boolean;
+};
+
+function reminderMessage(reminder: PickupReminder): ConversationMessage {
+  return {
+    id: reminder._id,
+    serverId: reminder._id,
+    senderId: '',
+    text: reminder.text,
+    timestamp: new Date(reminder.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+    isMe: false,
+    kind: 'pickup_reminder',
+  };
+}
 
 function ChatVideo({ uri }: { uri: string }) {
   const player = useVideoPlayer(uri);
@@ -62,7 +81,7 @@ interface CallSheetProps {
   name: string;
   receiverId: string;
   onClose: () => void;
-  getAuthToken: () => Promise<string>;
+  getAuthToken: () => Promise<string | null>;
 }
 
 function CallSheet({ visible, name, receiverId, onClose, getAuthToken }: CallSheetProps) {
@@ -88,6 +107,7 @@ function CallSheet({ visible, name, receiverId, onClose, getAuthToken }: CallShe
   const fetchPhone = async (): Promise<string | null> => {
     try {
       const token = await getAuthToken();
+      if (!token) return null;
       const res = await fetch(`${API_BASE_URL}/api/user/${receiverId}/phone`, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -155,44 +175,72 @@ export default function ChatScreen() {
   const { user, getAuthToken } = useAuth();
   const socket = useSocket();
   const insets = useSafeAreaInsets();
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ConversationMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [onlineStatus, setOnlineStatus] = useState<string>('');
   const [showCallSheet, setShowCallSheet] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const flatListRef = useRef<FlatList<ChatMessage>>(null);
+  const flatListRef = useRef<FlatList<ConversationMessage>>(null);
+  const [pickupEditor, setPickupEditor] = useState<{ messageId?: string } | null>(null);
+  const pickupEndpoint = typeof listingId === 'string' && typeof receiverId === 'string'
+    ? `${API_BASE_URL}/api/pickup-schedules/${encodeURIComponent(listingId)}/${encodeURIComponent(receiverId)}`
+    : null;
+
+  const addReminder = useCallback((reminder: PickupReminder) => {
+    setMessages(current => current.some(message => message.id === reminder._id)
+      ? current : [...current, reminderMessage(reminder)]);
+  }, []);
 
   // Nhận tin nhắn realtime
   useEffect(() => {
     if (!socket) return;
     const handleReceive = (data: any) => {
-      if (data.senderId !== receiverId) return;
-      setMessages((prev) => [...prev, {
-        id: `msg-${Date.now()}`,
+      const fromThem = data.senderId === receiverId && data.receiverId === user?.id;
+      const fromMyOtherDevice = data.senderId === user?.id && data.receiverId === receiverId;
+      if ((!fromThem && !fromMyOtherDevice) || data.listingId !== listingId) return;
+      if (data.kind === 'pickup_reminder') return;
+      setMessages((prev) => prev.some(message => data.messageId && message.serverId === data.messageId) ? prev : [...prev, {
+        id: data.messageId ?? `msg-${Date.now()}`,
+        serverId: data.messageId,
+        clientMessageId: data.clientMessageId,
         senderId: data.senderId,
         text: data.text ?? '',
         timestamp: data.timestamp,
-        isMe: false,
+        isMe: fromMyOtherDevice,
         mediaUrl: data.mediaUrl,
         mediaType: data.mediaType,
       }]);
+      if (fromThem && AppState.currentState === 'active') {
+        socket.emit('mark_read', { senderId: receiverId, readerId: user?.id, listingId });
+      }
     };
     socket.on('receive_message', handleReceive);
     return () => { socket.off('receive_message', handleReceive); };
-  }, [socket, receiverId]);
+  }, [socket, receiverId, listingId, user?.id]);
 
   // Load lịch sử tin nhắn
   useEffect(() => {
+    setMessages([]);
+    setPickupEditor(null);
+  }, [receiverId, listingId, user?.id]);
+
+  useEffect(() => {
+    const controller = new AbortController();
     const fetchMessages = async () => {
       if (!receiverId || !listingId || !user?.id) return;
       try {
         const token = await getAuthToken();
+        if (!token || controller.signal.aborted) return;
         const res = await fetch(`${API_BASE_URL}/api/messages/${listingId}/${receiverId}`, {
           headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal,
         });
         const data = await res.json();
-        setMessages(data.messages.map((m: any) => ({
+        if (controller.signal.aborted || !Array.isArray(data.messages)) return;
+        const stored = data.messages.map((m: any): ConversationMessage => m.kind === 'pickup_reminder' ? reminderMessage(m) : ({
           id: m._id,
+          serverId: m._id,
+          clientMessageId: m.clientMessageId,
           senderId: m.senderId,
           text: m.text ?? '',
           timestamp: new Date(m.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
@@ -200,11 +248,27 @@ export default function ChatScreen() {
           isRead: m.isRead,
           mediaUrl: m.mediaUrl,
           mediaType: m.mediaType,
-        })));
-      } catch (err) { console.error('Lỗi load tin nhắn:', err); }
+        }));
+        const persistedIds = new Set(stored.map((message: ConversationMessage) => message.id));
+        const persistedEchoes = new Set(stored.filter((m: ConversationMessage) => m.clientMessageId)
+          .map((m: ConversationMessage) => `${m.senderId}:${m.clientMessageId}`));
+        setMessages(current => [...stored, ...current.filter(message =>
+          !persistedIds.has(message.serverId ?? message.id) &&
+          !(message.clientMessageId && persistedEchoes.has(`${message.senderId}:${message.clientMessageId}`)),
+        )]);
+      } catch (err) {
+        if (!controller.signal.aborted) console.error('Lỗi load tin nhắn:', err);
+      }
     };
-    fetchMessages();
-  }, [receiverId, listingId, user?.id]);
+    void fetchMessages();
+    socket?.on('registered', fetchMessages);
+    const resume = AppState.addEventListener('change', state => { if (state === 'active') void fetchMessages(); });
+    return () => {
+      controller.abort();
+      socket?.off('registered', fetchMessages);
+      resume.remove();
+    };
+  }, [socket, receiverId, listingId, user?.id, getAuthToken]);
 
   // Online status
   useEffect(() => {
@@ -234,31 +298,52 @@ export default function ChatScreen() {
 
   useEffect(() => {
     if (!socket || !receiverId || !listingId || !user?.id) return;
-    socket.emit('mark_read', { senderId: receiverId, readerId: user.id, listingId });
+    if (socket.connected) socket.emit('mark_read', { senderId: receiverId, readerId: user.id, listingId });
   }, [socket, receiverId, listingId, user?.id]);
 
   useEffect(() => {
     if (!socket) return;
-    socket.on('message_read', () => {
+    const handleRead = (data: { readerId: string; listingId: string }) => {
+      if (data?.readerId !== receiverId || data?.listingId !== listingId) return;
       setMessages(prev => prev.map(m => m.isMe ? { ...m, isRead: true } : m));
-    });
-    return () => { socket.off('message_read'); };
-  }, [socket]);
+    };
+    socket.on('message_read', handleRead);
+    return () => { socket.off('message_read', handleRead); };
+  }, [socket, receiverId, listingId]);
 
-  // ── Gửi text ──
-  const handleSend = () => {
-    if (!inputText.trim()) return;
+  const postMessage = (text: string, mediaUrl?: string, mediaType?: ChatMessage['mediaType']) => {
+    if (!socket?.connected || !user?.id || !receiverId || !listingId) {
+      Alert.alert('Chưa kết nối', 'Vui lòng chờ kết nối lại rồi gửi tin nhắn.');
+      return false;
+    }
     const timestamp = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-    const newMessage: ChatMessage = {
-      id: `msg-${Date.now()}`,
-      senderId: user?.id || 'me',
-      text: inputText.trim(),
+    const clientMessageId = `msg-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    const newMessage: ConversationMessage = {
+      id: clientMessageId,
+      clientMessageId,
+      senderId: user.id,
+      text,
       timestamp,
       isMe: true,
+      mediaUrl,
+      mediaType,
     };
     setMessages((prev) => [...prev, newMessage]);
-    setInputText('');
-    socket?.emit('send_message', { senderId: user?.id, receiverId, listingId, text: inputText.trim(), timestamp });
+    socket.timeout(10000).emit('send_message',
+      { senderId: user.id, receiverId, listingId, text, timestamp, clientMessageId, mediaUrl, mediaType },
+      (error: Error | null, reply?: { messageId?: string }) => {
+        const messageId = reply?.messageId;
+        setMessages(current => current
+          .filter(message => message.id !== clientMessageId || !current.some(other => other.id === messageId))
+          .map(message => message.id === clientMessageId
+            ? { ...message, serverId: messageId, sendFailed: Boolean(error || !messageId) } : message));
+      });
+    return true;
+  };
+
+  const handleSend = () => {
+    const text = inputText.trim();
+    if (text && postMessage(text)) setInputText('');
   };
 
   // ── Chọn & gửi ảnh/video ──
@@ -283,19 +368,7 @@ export default function ChatScreen() {
     try {
       setUploading(true);
       const mediaUrl = await uploadToSupabase(asset.uri, mediaType);
-      const timestamp = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-
-      const newMessage: ChatMessage = {
-        id: `msg-${Date.now()}`,
-        senderId: user?.id || 'me',
-        text: '',
-        timestamp,
-        isMe: true,
-        mediaUrl,
-        mediaType,
-      };
-      setMessages((prev) => [...prev, newMessage]);
-      socket?.emit('send_message', { senderId: user?.id, receiverId, listingId, text: '', timestamp, mediaUrl, mediaType });
+      postMessage('', mediaUrl, mediaType);
     } catch (err) {
       Alert.alert('Lỗi', 'Không thể upload file. Thử lại nhé.');
       console.error(err);
@@ -305,7 +378,12 @@ export default function ChatScreen() {
   };
 
   // ── Render bubble ──
-  const renderMessage = ({ item }: { item: ChatMessage }) => (
+  const renderMessage = ({ item }: { item: ConversationMessage }) => item.kind === 'pickup_reminder' ? (
+    <View style={styles.pickupReminder}>
+      <CalendarClock size={14} color={Colors.primary} />
+      <Text style={styles.pickupReminderText}>{item.text}</Text>
+    </View>
+  ) : (
     <View style={[styles.messageBubbleContainer, item.isMe && styles.myMessageContainer]}>
       {!item.isMe && (
         <View style={styles.avatarContainer}>
@@ -327,13 +405,21 @@ export default function ChatScreen() {
             <ChatVideo uri={item.mediaUrl} />
           )}
           {!!item.text && (
-            <Text style={[styles.messageText, item.isMe && styles.myMessageText]}>{item.text}</Text>
+            <Text
+              style={[styles.messageText, item.isMe && styles.myMessageText]}
+              onLongPress={pickupEndpoint && item.serverId ? () => {
+                Alert.alert('Tin nhắn', 'Dùng tin nhắn này để điền lịch thu gom?', [
+                  { text: 'Đóng', style: 'cancel' },
+                  { text: 'Tạo lịch nháp', onPress: () => setPickupEditor({ messageId: item.serverId }) },
+                ]);
+              } : undefined}
+            >{item.text}</Text>
           )}
           <Text style={[styles.messageTime, item.isMe && styles.myMessageTime]}>{item.timestamp}</Text>
         </View>
         {item.isMe && item.id === [...messages].reverse().find(m => m.isMe)?.id && (
-          <Text style={{ fontSize: 11, color: '#4CAF50', marginTop: 2 }}>
-            {item.isRead ? '✓✓ Đã xem' : '✓ Đã gửi'}
+          <Text style={{ fontSize: 11, color: item.sendFailed ? Colors.error : Colors.primaryLight, marginTop: 2 }}>
+            {item.isRead ? '✓✓ Đã xem' : item.serverId ? '✓ Đã gửi' : item.sendFailed ? 'Chưa xác nhận đã gửi' : 'Đang gửi…'}
           </Text>
         )}
       </View>
@@ -363,6 +449,12 @@ export default function ChatScreen() {
           </View>
         </View>
 
+        {pickupEndpoint && (
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Hẹn thu gom"
+            style={styles.headerButton} onPress={() => setPickupEditor({})}>
+            <CalendarClock size={21} color={Colors.primaryLight} />
+          </TouchableOpacity>
+        )}
         <TouchableOpacity style={styles.headerButton} onPress={() => setShowCallSheet(true)} activeOpacity={0.7}>
           {/* <View style={styles.phoneButtonContainer}>
             <LinearGradient colors={['#66BB6A', '#4CAF50']} style={styles.phoneButtonGradient}>
@@ -373,6 +465,19 @@ export default function ChatScreen() {
         </TouchableOpacity>
       </View>
 
+      {pickupEndpoint && user?.id && (
+        <PickupSchedulePanel
+          key={`${user.id}:${pickupEndpoint}`}
+          endpoint={pickupEndpoint}
+          apiBaseUrl={API_BASE_URL}
+          userId={user.id}
+          getAuthToken={getAuthToken}
+          editor={pickupEditor}
+          onOpen={() => setPickupEditor({})}
+          onClose={() => setPickupEditor(null)}
+          onReminder={addReminder}
+        />
+      )}
       <FlatList
         ref={flatListRef}
         data={[...messages].reverse()}
@@ -431,7 +536,7 @@ export default function ChatScreen() {
 }
 
 const callStyles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.45)' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.45)' },
   sheet: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: Colors.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 16, paddingBottom: 36, paddingTop: 12 },
   handle: { width: 40, height: 4, backgroundColor: '#DDD', borderRadius: 2, alignSelf: 'center', marginBottom: 20 },
   subtitle: { fontSize: 13, color: Colors.textSecondary, textAlign: 'center', marginBottom: 4 },
@@ -455,6 +560,11 @@ const styles = StyleSheet.create({
   customHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, backgroundColor: Colors.white, borderBottomWidth: 1, borderBottomColor: 'rgba(0,0,0,0.05)', zIndex: 10 },
   container: { flex: 1, backgroundColor: '#F0F4F0' },
   headerButton: { marginRight: 18 },
+  pickupReminder: {
+    alignSelf: 'center', maxWidth: '95%', flexDirection: 'row', alignItems: 'center', gap: 6,
+    paddingHorizontal: 10, paddingVertical: 6, backgroundColor: Colors.background, borderRadius: 12,
+  },
+  pickupReminderText: { flexShrink: 1, color: Colors.primaryDark, fontSize: 12 },
   phoneButtonContainer: { borderRadius: 20, overflow: 'hidden', shadowColor: Colors.primary, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.2, shadowRadius: 4, elevation: 3 },
   phoneButtonGradient: { width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center' },
   messageBubbleContainer: { flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'flex-end', gap: 8 },

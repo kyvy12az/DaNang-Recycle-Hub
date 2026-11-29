@@ -34,6 +34,10 @@ const messageSchema = new mongoose.Schema(
       type: String, 
       enum: ['image', 'video'] 
     },
+    kind: { type: String, enum: ["pickup_reminder"] },
+    pickupScheduleId: String,
+    pickupRevision: Number,
+    clientMessageId: { type: String, maxlength: 100 },
   },
   { timestamps: true }
 );

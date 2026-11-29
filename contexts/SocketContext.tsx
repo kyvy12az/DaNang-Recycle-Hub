@@ -16,7 +16,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     const newSocket = io(API_BASE_URL);
     setSocket(newSocket);
 
-    newSocket.emit('register', user.id);
+    newSocket.on('connect', () => newSocket.emit('register', user.id));
 
     newSocket.on('wallet:updated', (data) => {
       if (!data || data.userId !== user.id) return;
@@ -30,7 +30,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     });
 
     const heartbeat = setInterval(() => {
-      newSocket.emit('heartbeat', user.id);
+      if (newSocket.connected) newSocket.emit('heartbeat', user.id);
     }, 10000);
 
     return () => {

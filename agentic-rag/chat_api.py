@@ -8,6 +8,7 @@ from pymongo.errors import PyMongoError
 
 from chat_auth import require_chat_user
 from chat_sessions import get_chat_sessions, save_chat_memory
+from pickup_schedule_graph import PickupDraftRequest, pickup_schedule_graph
 from recycle_chat_graph import recycle_chat_graph, run_listing_search
 from waste_listing_tool import Coordinates
 
@@ -20,6 +21,14 @@ class ChatRequest(BaseModel):
 
 app = FastAPI(title="DaNang Recycle Hub Chat API")
 ChatUser = Annotated[str, Depends(require_chat_user)]
+
+
+@app.post("/api/pickup-schedule/draft")
+def pickup_draft(request: PickupDraftRequest, _user_id: ChatUser):
+    try:
+        return pickup_schedule_graph.invoke(request.model_dump())
+    except (ToolException, APIError, ValidationError) as error:
+        raise HTTPException(502, "Chưa tạo được lịch nháp từ tin nhắn.") from error
 
 
 @app.post("/api/chat")

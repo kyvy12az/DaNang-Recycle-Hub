@@ -13,6 +13,7 @@ const classifyRoutes = require("./routes/classifyRoutes");
 const { startLocalYolo } = require("./services/localYolo");
 const educationRoutes = require("./routes/educationRoutes");
 const messageRoutes = require("./routes/messageRoutes");
+const pickupScheduleRoutes = require("./routes/pickupScheduleRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
 const listingRoutes = require("./routes/listingRoutes");
 const recycleChatRoutes = require("./routes/recycleChatRoutes");
@@ -23,6 +24,8 @@ const listingController = require("./controllers/listingController");
 const orderController = require("./controllers/orderController");
 const orderSettlementService = require("./services/orderSettlementService");
 const { initializeLeaderboardJobs } = require("./services/leaderboardScheduler");
+const { initializePickupReminderJob } = require("./services/pickupReminderScheduler");
+const { initializePickupRealtime } = require("./services/pickupScheduleRealtime");
 
 
 const app = express();
@@ -53,6 +56,7 @@ mongoose.connect(mongoURI)
     console.log("MongoDB kết nối thành công");
     // Initialize leaderboard scheduled jobs
     initializeLeaderboardJobs();
+    initializePickupReminderJob();
   })
   .catch((err) => {
     console.error("MongoDB kết nối lỗi: ", err.message);
@@ -73,6 +77,7 @@ app.use("/api/admin", adminAuthRoutes);
 app.use("/api/ai", classifyRoutes);
 app.use("/api/educations", educationRoutes);
 app.use("/api/messages", messageRoutes);
+app.use("/api/pickup-schedules", pickupScheduleRoutes);
 app.use("/api/payment", paymentRoutes);
 app.use("/api/listings", listingRoutes);
 app.use("/api/recycle-chat", recycleChatRoutes);
@@ -108,6 +113,7 @@ global.io = io;
 listingController.setIO(io);
 orderController.setIO(io);
 orderSettlementService.setIO(io);
+initializePickupRealtime(io);
 
 io.on("connection", (socket) => {
   console.log("User kết nối:", socket.id);
@@ -116,7 +122,8 @@ io.on("connection", (socket) => {
 
   socket.on("register", async (userId) => {
     currentUserId = userId;
-    socket.join(userId);
+    await socket.join(userId);
+    socket.emit("registered");
     await User.findByIdAndUpdate(userId, {
       isOnline: true,
       lastSeen: null,
@@ -124,28 +131,32 @@ io.on("connection", (socket) => {
     console.log("User online:", userId);
   });
 
-  socket.on("send_message", async (data) => {
+  socket.on("send_message", async (data, acknowledge) => {
     try {
-      await Message.create({
+      const saved = await Message.create({
         senderId: data.senderId,
         receiverId: data.receiverId,
         listingId: data.listingId,
         text: data.text,
+        clientMessageId: data.clientMessageId,
         mediaUrl: data.mediaUrl,   
         mediaType: data.mediaType,
       });
+      const payload = { ...data, messageId: String(saved._id), createdAt: saved.createdAt };
 
       // Gửi cho người nhận
-      io.to(data.receiverId).emit("receive_message", data);
+      io.to(data.receiverId).emit("receive_message", payload);
       
       // Gửi cho các thiết bị khác của người gửi (đồng bộ)
-      socket.to(data.senderId).emit("receive_message", data);
+      socket.to(data.senderId).emit("receive_message", payload);
       
       // Thông báo cập nhật hội thoại cho người gửi
-      io.to(data.senderId).emit("conversation_updated", data);
+      io.to(data.senderId).emit("conversation_updated", payload);
+      if (typeof acknowledge === "function") acknowledge({ messageId: payload.messageId });
 
     } catch (err) {
       console.error("Lỗi lưu tin nhắn:", err.message);
+      if (typeof acknowledge === "function") acknowledge({ error: "Không thể lưu tin nhắn." });
     }
   });
   
@@ -163,7 +174,7 @@ io.on("connection", (socket) => {
       { senderId, receiverId: readerId, listingId, isRead: false },
       { isRead: true }
     );
-    io.to(senderId).emit("message_read");
+    io.to(senderId).emit("message_read", { readerId, listingId });
   } catch (err) {
     console.error("Lỗi mark_read:", err.message);
   }

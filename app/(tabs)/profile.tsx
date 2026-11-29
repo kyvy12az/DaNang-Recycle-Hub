@@ -309,7 +309,7 @@ export default function ProfileScreen() {
             {/* Xếp hạng */}
 <TouchableOpacity
   style={styles.ecoMenuItem}
-  onPress={() => router.push('/leaderboard' as any)}
+  onPress={() => router.push('/leaderboard')}
   activeOpacity={0.7}
 >
   <View style={styles.menuItemLeft}>
