@@ -58,7 +58,7 @@ function createFrameRenderer(gl: ExpoWebGLRenderingContext) {
     varying vec2 uv;
     void main() {
       vec2 p = (uv - 0.5) * crop + 0.5;
-      gl_FragColor = texture2D(camera, ${Platform.OS === "android" ? "1.0 - p" : "p"});
+      gl_FragColor = texture2D(camera, ${Platform.OS === "android" || Platform.OS === "ios" ? "1.0 - p" : "p"});
     }
   `);
   const program = gl.createProgram();
@@ -186,7 +186,7 @@ export function useLiveWasteDetection(
           retryFrame(
             response.status >= 500
               ? "Máy chủ YOLO chưa phản hồi. Đang kết nối lại…"
-              : `Máy chủ từ chối frame (${response.status}).`,
+              : `Máy chủ từ chối khung hình (mã lỗi ${response.status}).`,
             response.status < 500,
           );
           return;
@@ -200,13 +200,13 @@ export function useLiveWasteDetection(
         } = await response.json();
         if (stopped) return;
         if (result.frame_id !== frameId || result.image_width !== width || result.image_height !== height) {
-          retryFrame("Ph?n h?i YOLO kh?ng kh?p v?i frame ?? g?i.", true);
+          retryFrame("Phản hồi YOLO không khớp với khung hình đã gửi.", true);
           return;
         }
         const received = performance.now();
         const age = received - started;
         if (age > maxFrameAge) {
-          retryFrame("K?t qu? YOLO ??n mu?n. ?ang ch? frame m?i?");
+          retryFrame("Kết quả YOLO đến muộn. Đang chờ khung hình mới…");
           return;
         }
 
@@ -217,11 +217,11 @@ export function useLiveWasteDetection(
         lastResultAt = received;
         hasOverlay = overlay.length > 0;
         setDetections(overlay);
-        setStatus("??a v?t th? v?o khung h?nh");
+        setStatus("Đưa vật thể vào khung hình.");
         if (debugFrames) {
           console.log("[camera-ai] frame", JSON.stringify({
             frame_id: frameId, width, height,
-            rotation: Platform.OS === "android" ? 180 : 0,
+            rotation: Platform.OS === "android" || Platform.OS === "ios" ? 180 : 0,
             crop, request_ms: Math.round(age), inference_ms: result.inference_ms,
             raw: result.detections, overlay,
           }));
