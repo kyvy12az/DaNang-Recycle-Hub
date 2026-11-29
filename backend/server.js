@@ -10,6 +10,7 @@ const userRoutes = require("./routes/userRoutes");
 const adminAuthRoutes = require("./routes/adminAuthRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const classifyRoutes = require("./routes/classifyRoutes");
+const { startLocalYolo } = require("./services/localYolo");
 const educationRoutes = require("./routes/educationRoutes");
 const messageRoutes = require("./routes/messageRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
@@ -249,5 +250,6 @@ io.on("connection", (socket) => {
 const PORT = process.env.PORT || 5000;
 
 server.listen(PORT, "0.0.0.0", () => {
+  startLocalYolo();
   console.log(`🚀 Server running on port ${PORT}`);
 });

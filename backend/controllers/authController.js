@@ -30,9 +30,13 @@ const normalizeUser = (user, provider = user.provider || "email") => ({
 // đăng ký tài khoản mới
 exports.register = async (req, res) => {
   try {
-    const { name, email, password, phone, address } = req.body;
+    const { name, email, password, phone, address } = req.body ?? {};
 
-    if (!name || !email || !password) {
+    if (
+      typeof name !== "string" || !name.trim() ||
+      typeof email !== "string" || !email.trim() ||
+      typeof password !== "string" || !password
+    ) {
       return res.status(400).json({ message: "Thiếu thông tin đăng ký" });
     }
 

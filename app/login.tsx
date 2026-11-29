@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
+import { requireOptionalNativeModule } from 'expo';
 import {
   View,
   Text,
@@ -19,7 +20,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react-native';
 import * as WebBrowser from 'expo-web-browser';
-import * as Google from 'expo-auth-session/providers/google';
 import Constants from 'expo-constants';
 import Colors from '@/constants/colors';
 import AuthHero from '@/components/AuthHero';
@@ -27,6 +27,16 @@ import { useAuth } from '@/contexts/AuthContext';
 import Toast from 'react-native-toast-message';
 
 WebBrowser.maybeCompleteAuthSession();
+
+const isExpoGo = Constants.executionEnvironment === 'storeClient' || Constants.appOwnership === 'expo';
+const supportsGoogleAuth =
+  !isExpoGo && (Platform.OS === 'web' || requireOptionalNativeModule('ExpoApplication') !== null);
+const googleRedirectOptions = { scheme: 'danangrecyclehub' };
+const useGoogleAuthRequest: typeof import('expo-auth-session/providers/google').useAuthRequest =
+  supportsGoogleAuth
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    ? require('expo-auth-session/providers/google').useAuthRequest
+    : () => [null, null, async () => ({ type: 'dismiss' })];
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -41,8 +51,6 @@ export default function LoginScreen() {
 
   const isValidGoogleClientId = (value?: string) =>
     typeof value === 'string' && /\.apps\.googleusercontent\.com$/.test(value.trim());
-
-  const isExpoGo = Constants.executionEnvironment === 'storeClient';
 
   const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim() || '';
   const androidClientId = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID?.trim() || '';
@@ -66,10 +74,10 @@ export default function LoginScreen() {
   };
 
   const [googleRequest, googleResponse, googlePromptAsync] =
-    Google.useAuthRequest(googleAuthConfig);
+    useGoogleAuthRequest(googleAuthConfig, googleRedirectOptions);
 
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(40)).current;
+  const [fadeAnim] = useState(() => new Animated.Value(0));
+  const [slideAnim] = useState(() => new Animated.Value(40));
 
   useEffect(() => {
     Animated.parallel([
@@ -77,7 +85,7 @@ export default function LoginScreen() {
       Animated.timing(slideAnim, { toValue: 0, duration: 700, easing: Easing.out(Easing.back(1.2)), useNativeDriver: true }),
     ]).start();
 
-  }, []);
+  }, [fadeAnim, slideAnim]);
 
   useEffect(() => {
     const decodeJwtPayload = (token: string) => {
@@ -187,7 +195,7 @@ export default function LoginScreen() {
 
   const handleSocialLogin = (provider: 'google' | 'zalo') => {
     if (provider === 'google') {
-      if (isExpoGo) {
+      if (!supportsGoogleAuth) {
         Toast.show({
           type: 'info',
           text1: 'Chế độ Expo Go',
@@ -221,7 +229,7 @@ export default function LoginScreen() {
     });
   };
 
-  const isDisabled = isLoggingIn || isGoogleLogging || googleOauthLoading || !googleRequest;
+  const isDisabled = isLoggingIn || isGoogleLogging || googleOauthLoading;
 
   return (
     <View style={styles.container}>
@@ -316,7 +324,7 @@ export default function LoginScreen() {
             </View>
 
             <View style={styles.socialRow}>
-              <TouchableOpacity style={styles.socialButton} onPress={() => handleSocialLogin('google')} disabled={isDisabled}>
+              <TouchableOpacity style={styles.socialButton} onPress={() => handleSocialLogin('google')} disabled={isDisabled || (supportsGoogleAuth && !googleRequest)}>
                 <Image source={require('@/assets/images/icons/google.png')} style={styles.socialIcon} contentFit="contain" />
                 <Text style={styles.socialButtonText}>Google</Text>
                 {(isGoogleLogging || googleOauthLoading) && <ActivityIndicator size="small" color={Colors.textSecondary} style={{ marginLeft: 4 }} />}

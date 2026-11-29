@@ -1,16 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState } from "react";
+import { requireOptionalNativeModule } from "expo";
 import { View, Text, StyleSheet, Animated, Image, StatusBar, Platform, Easing } from "react-native";
 import { Recycle, Leaf, Package, Droplets } from "lucide-react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import Colors from "@/constants/colors";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
-import { SocketProvider } from "@/contexts/SocketContext";
-import { useSocket } from "@/contexts/SocketContext";
+import { SocketProvider, useSocket } from "@/contexts/SocketContext";
 import Toast, { BaseToast, ErrorToast, InfoToast } from 'react-native-toast-message';
 
 const toastConfig = {
@@ -45,7 +44,16 @@ void SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
 
-Notifications.setNotificationHandler({
+const supportsNotifications =
+  Constants.executionEnvironment !== 'storeClient' &&
+  Constants.appOwnership !== 'expo' &&
+  (Platform.OS === 'web' || requireOptionalNativeModule('ExpoApplication') !== null);
+const notifications: typeof import('expo-notifications') | null = supportsNotifications
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  ? require('expo-notifications')
+  : null;
+
+notifications?.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: true,
     shouldShowList: true,
@@ -55,27 +63,22 @@ Notifications.setNotificationHandler({
 });
 
 async function registerForPushNotificationsAsync() {
-  // Expo Go on Android does not support remote push notifications.
-  // Avoid calling native channel setup there; local notifications are handled separately.
-  if (Platform.OS === 'android' && Constants.appOwnership === 'expo') {
-    console.log('Expo Go: skipping push notification registration');
-    return;
-  }
+  if (!notifications) return;
 
   try {
     if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('default', {
+      await notifications.setNotificationChannelAsync('default', {
         name: 'default',
-        importance: Notifications.AndroidImportance.MAX,
+        importance: notifications.AndroidImportance.MAX,
         vibrationPattern: [0, 250, 250, 250],
         lightColor: '#FF231F7C',
       });
     }
 
-    const { status: existingStatus } = await Notifications.getPermissionsAsync();
+    const { status: existingStatus } = await notifications.getPermissionsAsync();
     let finalStatus = existingStatus;
     if (existingStatus !== 'granted') {
-      const { status } = await Notifications.requestPermissionsAsync();
+      const { status } = await notifications.requestPermissionsAsync();
       finalStatus = status;
     }
     if (finalStatus !== 'granted') {
@@ -110,9 +113,10 @@ function RootLayoutNav() {
   const socket = useSocket();
 
   useEffect(() => {
+    if (!notifications) return;
     void registerForPushNotificationsAsync();
 
-    const responseListener = Notifications.addNotificationResponseReceivedListener(response => {
+    const responseListener = notifications.addNotificationResponseReceivedListener(response => {
       const data = response.notification.request.content.data;
       if (data?.url) {
         router.push(data.url as any);
@@ -127,7 +131,8 @@ function RootLayoutNav() {
   }, [router]);
 
   useEffect(() => {
-    if (!socket) return;
+    if (!socket || !notifications) return;
+    const notificationService = notifications;
 
     const handleAdminNotification = async (notification: any) => {
       let targetUrl = '/profile/notifications';
@@ -138,7 +143,7 @@ function RootLayoutNav() {
       }
 
       try {
-        await Notifications.scheduleNotificationAsync({
+        await notificationService.scheduleNotificationAsync({
           content: {
             title: notification.title || "Thông báo mới",
             body: notification.message,
@@ -189,10 +194,10 @@ function RootLayoutNav() {
 }
 
 function AppSplash({ onFinish }: { onFinish: () => void }) {
-  const materials = useRef(new Animated.Value(0)).current;
-  const emblem = useRef(new Animated.Value(0)).current;
-  const copy = useRef(new Animated.Value(0)).current;
-  const exit = useRef(new Animated.Value(1)).current;
+  const [materials] = useState(() => new Animated.Value(0));
+  const [emblem] = useState(() => new Animated.Value(0));
+  const [copy] = useState(() => new Animated.Value(0));
+  const [exit] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
     const animation = Animated.sequence([

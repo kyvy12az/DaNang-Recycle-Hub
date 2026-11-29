@@ -6,8 +6,9 @@ from pathlib import Path
 from threading import Lock
 
 import torch
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from PIL import Image, ImageOps, UnidentifiedImageError
+from starlette.concurrency import run_in_threadpool
 from ultralytics import YOLO
 
 app = FastAPI(title="DaNang Recycle AI - Fast Detection")
@@ -72,6 +73,35 @@ def detect(file: UploadFile = File(...)):
     except (UnidentifiedImageError, OSError, ValueError) as exc:
         raise HTTPException(400, f"Invalid image: {exc}")
 
+    return predict_image(img, started)
+
+
+@app.post("/detect-frame")
+async def detect_frame(
+    request: Request,
+    width: int = Query(ge=1, le=512),
+    height: int = Query(ge=1, le=512),
+    frame_id: str | None = Query(default=None, max_length=80),
+):
+    started = time.perf_counter()
+    expected = width * height * 4
+    pixels = bytearray()
+    async for chunk in request.stream():
+        if len(pixels) + len(chunk) > expected:
+            raise HTTPException(413, "Frame exceeds its declared dimensions")
+        pixels.extend(chunk)
+    if len(pixels) != expected:
+        raise HTTPException(400, "Incomplete RGBA frame")
+
+    img = Image.frombytes("RGBA", (width, height), bytes(pixels))
+    img = img.transpose(Image.Transpose.FLIP_TOP_BOTTOM).convert("RGB")
+    result = await run_in_threadpool(predict_image, img, started)
+    if frame_id is not None:
+        result["frame_id"] = frame_id
+    return result
+
+
+def predict_image(img, started):
     decoded = time.perf_counter()
     width, height = img.size
 

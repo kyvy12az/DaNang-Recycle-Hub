@@ -140,11 +140,26 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
         const response = await axios.post(
           `${API_BASE_URL}/api/register`,
           { name, email, password },
-          { headers: { 'bypass-tunnel-reminder': 'true' } }
+          {
+            headers: {
+              'Content-Type': 'application/json',
+              'bypass-tunnel-reminder': 'true',
+            },
+            timeout: 15000,
+          }
         );
         return response.data;
-      } catch (error: any) {
-        throw new Error(error.response?.data?.message || 'Đăng ký thất bại');
+      } catch (error) {
+        if (axios.isAxiosError(error)) {
+          if (!error.response) {
+            throw new Error('Không kết nối được máy chủ đăng ký. Vui lòng kiểm tra Wi-Fi và thử lại.');
+          }
+          const message = error.response.data?.message;
+          if (typeof message === 'string' && error.response.status < 500) {
+            throw new Error(message);
+          }
+        }
+        throw new Error('Máy chủ chưa xử lý được yêu cầu đăng ký. Vui lòng thử lại.');
       }
     },
     onSuccess: async (data) => {
