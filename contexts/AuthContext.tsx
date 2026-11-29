@@ -127,9 +127,9 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
     onSuccess: async (data) => {
       if (data && data.user) {
         const userToSave = normalizeUser(data.user, data.user.provider || 'email');
-        setUser(userToSave);
-        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(userToSave));
         if (data.token) await saveToken(data.token);
+        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(userToSave));
+        setUser(userToSave);
       }
     },
   });
@@ -165,9 +165,9 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
     onSuccess: async (data) => {
       if (data && data.user) {
         const userToSave = normalizeUser(data.user, data.user.provider || 'email');
-        setUser(userToSave);
-        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(userToSave));
         if (data.token) await saveToken(data.token);
+        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(userToSave));
+        setUser(userToSave);
       }
     },
   });
@@ -188,9 +188,9 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
     onSuccess: async (data) => {
       if (data && data.user) {
         const userToSave = normalizeUser(data.user, data.user.provider || 'google');
-        setUser(userToSave);
-        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(userToSave));
         if (data.token) await saveToken(data.token);
+        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(userToSave));
+        setUser(userToSave);
       }
     },
   });
@@ -215,6 +215,11 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
     },
   });
 
+  const clearSession = useCallback(async () => {
+    await Promise.all([AsyncStorage.removeItem(STORAGE_KEY), clearStoredToken()]);
+    setUser(null);
+  }, []);
+
   const logout = useCallback(async () => {
     try {
     const token = await getStoredToken();
@@ -229,10 +234,8 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
     console.error('Lỗi cập nhật trạng thái:', err);
   }
 
-  setUser(null);
-  await AsyncStorage.removeItem(STORAGE_KEY);
-  await clearStoredToken();
-}, [user]);
+  await clearSession();
+}, [user, clearSession]);
 
 
   const updateAvatarUrl = useCallback(async (avatarUrl: string) => {
@@ -326,6 +329,7 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
     isSocialLogging: socialLoginMutation.isPending,
     socialLoginError: socialLoginMutation.error?.message ?? null,
     logout,
+    clearSession,
     updateAvatarUrl,
     updateUser,
     updateRealtimeStats,

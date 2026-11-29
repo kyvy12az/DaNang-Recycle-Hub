@@ -1,5 +1,18 @@
 const Listing = require("../models/Listing");
 const User = require("../models/User");
+const { isCoordinates, getListingSuggestions } = require("../services/listingSuggestions");
+
+exports.suggestListings = async (req, res) => {
+  try {
+    return res.json(await getListingSuggestions(req.body));
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return res.status(400).json({ message: error.message });
+    }
+    console.error("Lỗi gợi ý bài đăng:", error);
+    return res.status(500).json({ message: "Lỗi server" });
+  }
+};
 
 // truyền dữ liệu real-time
 let io = null;
@@ -12,6 +25,11 @@ exports.setIO = (ioInstance) => {
 exports.createListing = async (req, res) => {
   try {
     const { items, totalPrice, totalWeight, greenPoints, note, pickupTime, imageUrl, address: customAddress } = req.body;
+    const { pickupLocation } = req.body;
+
+    if (pickupLocation !== undefined && !isCoordinates(pickupLocation)) {
+      return res.status(400).json({ message: "Tọa độ thu gom không hợp lệ" });
+    }
 
     if (!items || items.length === 0) {
       return res.status(400).json({ message: "Vui lòng thêm ít nhất một loại rác thải" });
@@ -53,6 +71,10 @@ exports.createListing = async (req, res) => {
       greenPoints: greenPoints || Math.round(totalWeight * 10),
       address: finalAddress,
       district,
+      pickupLocation: pickupLocation && {
+        type: "Point",
+        coordinates: [pickupLocation.lng, pickupLocation.lat],
+      },
       note: note || "",
       pickupTime,
       imageUrl: imageUrl || null,

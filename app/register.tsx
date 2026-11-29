@@ -25,7 +25,7 @@ import Toast from 'react-native-toast-message';
 export default function RegisterScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { register, isRegistering, socialLogin, isSocialLogging } = useAuth();
+  const { register, isRegistering } = useAuth();
 
   const [name, setName] = useState<string>('');
   const [email, setEmail] = useState<string>('');
@@ -91,15 +91,18 @@ export default function RegisterScreen() {
   };
 
   const handleSocialLogin = (provider: 'google' | 'zalo') => {
+    if (provider === 'google') {
+      router.replace('/login');
+      return;
+    }
     Toast.show({
       type: 'info',
       text1: 'Thông báo',
-      text2: `Đăng nhập bằng ${provider === 'google' ? 'Google' : 'Zalo'} đang được xử lý.`,
+      text2: 'Đăng nhập bằng Zalo chưa khả dụng.',
     });
-    socialLogin(provider);
   };
 
-  const isDisabled = isRegistering || isSocialLogging;
+  const isDisabled = isRegistering;
 
   return (
     <View style={styles.container}>
@@ -227,7 +230,6 @@ export default function RegisterScreen() {
               <TouchableOpacity style={styles.socialButton} onPress={() => handleSocialLogin('google')} disabled={isDisabled}>
                 <Image source={require('@/assets/images/icons/google.png')} style={styles.socialIcon} contentFit="contain" />
                 <Text style={styles.socialButtonText}>Google</Text>
-                {isSocialLogging && <ActivityIndicator size="small" color={Colors.textSecondary} style={{ marginLeft: 4 }} />}
               </TouchableOpacity>
 
               <TouchableOpacity style={styles.socialButton} onPress={() => handleSocialLogin('zalo')} disabled={isDisabled}>

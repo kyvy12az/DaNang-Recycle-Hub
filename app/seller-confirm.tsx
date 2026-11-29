@@ -79,13 +79,24 @@ export default function SellerConfirmScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams();
-  const { user, getAuthToken } = useAuth();
+  const { user, getAuthToken, clearSession } = useAuth();
   const { addListing, setLastCreatedListing } = useSellerStore();
 
   const [note, setNote] = useState<string>((params.note as string) || '');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [showMapModal, setShowMapModal] = useState(false);
   const [selectedAddress, setSelectedAddress] = useState<string>((params.address as string) || user?.address || 'Chưa cập nhật địa chỉ');
+  const [pickupLocation, setPickupLocation] = useState<{ lat: number; lng: number } | undefined>(() => {
+    const { pickupLat, pickupLng } = params;
+    if (typeof pickupLat !== 'string' || typeof pickupLng !== 'string' ||
+        !pickupLat.trim() || !pickupLng.trim()) return undefined;
+
+    const lat = Number(pickupLat);
+    const lng = Number(pickupLng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) ||
+        Math.abs(lat) > 90 || Math.abs(lng) > 180) return undefined;
+    return { lat, lng };
+  });
   const [isUpdatingAddress, setIsUpdatingAddress] = useState(false);
   const [userCoords, setUserCoords] = useState<{ lat: number, lng: number } | null>(null);
   const [greenPoints, setGreenPoints] = useState<any[]>([]);
@@ -117,6 +128,20 @@ export default function SellerConfirmScreen() {
     router.replace('/seller/upload' as any);
   }, [router]);
 
+  const promptReauthentication = (message: string) => {
+    Alert.alert('Cần xác thực để đăng bài', message, [
+      { text: 'Để sau', style: 'cancel' },
+      {
+        text: 'Đăng nhập lại',
+        onPress: () => {
+          clearSession().catch(() => {
+            Alert.alert('Không thể đặt lại phiên đăng nhập', 'Vui lòng đăng xuất rồi đăng nhập lại.');
+          });
+        },
+      },
+    ]);
+  };
+
   const handleSubmit = async () => {
     const normalizedAddress = selectedAddress
       .normalize('NFD')
@@ -136,6 +161,10 @@ export default function SellerConfirmScreen() {
       setIsSubmitting(true);
 
       const token = await getAuthToken();
+      if (!token) {
+        promptReauthentication('Ứng dụng chưa có phiên xác thực. Bạn có muốn đăng nhập lại không?');
+        return;
+      }
       const isRemoteImage = imageUri.startsWith('http://') || imageUri.startsWith('https://');
 
       const uploadImageToBucket = async (bucket: string) => {
@@ -200,6 +229,7 @@ export default function SellerConfirmScreen() {
           pickupTime,
           imageUrl: listingImageUrl,
           address: selectedAddress,
+          pickupLocation,
         },
         {
           headers: {
@@ -248,6 +278,13 @@ export default function SellerConfirmScreen() {
 
       router.push('/seller-success' as any);
     } catch (error: any) {
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        const message = error.response.data?.code === 'AUTH_TOKEN_EXPIRED'
+          ? 'Phiên đăng nhập đã hết hạn. Bạn có muốn đăng nhập lại không?'
+          : 'Máy chủ từ chối phiên hiện tại. Bạn có muốn đăng nhập lại không?';
+        promptReauthentication(message);
+        return;
+      }
       console.error('Lỗi đăng bài:', error.response?.data || error.message);
       Alert.alert(
         'Lỗi',
@@ -299,10 +336,11 @@ export default function SellerConfirmScreen() {
     } catch (e) { console.error(e); }
   };
 
-  const handleSelectPoint = async (point: any) => {
+  const handleSelectPoint = async (point: { address: string; lat: number; lng: number }) => {
     try {
       setIsUpdatingAddress(true);
       setSelectedAddress(point.address);
+      setPickupLocation({ lat: point.lat, lng: point.lng });
       setShowMapModal(false);
       Alert.alert('Thành công', 'Đã chọn địa chỉ thu gom mới.');
     } catch (error) {

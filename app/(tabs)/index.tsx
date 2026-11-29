@@ -15,6 +15,7 @@ import { Recycle, ShoppingCart, Leaf, Waves, TrendingUp, Award } from 'lucide-re
 import { Image } from 'expo-image';
 import Colors from '@/constants/colors';
 import { useAuth } from '@/contexts/AuthContext';
+import { RecycleAssistantIcon } from '@/components/RecycleAssistantIcon';
 
 const { width } = Dimensions.get('window');
 
@@ -242,12 +243,36 @@ export default function HomeScreen() {
         </View>
 
       </ScrollView>
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel="Mở trợ lý tái chế"
+        onPress={() => router.push('/recycle-assistant' as any)}
+        style={styles.chatButton}
+      >
+        <RecycleAssistantIcon />
+      </TouchableOpacity>
     </View>
   );
 }
 
 
 const styles = StyleSheet.create({
+  chatButton: {
+    position: 'absolute',
+    right: 16,
+    bottom: 16,
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.primary,
+    elevation: 5,
+    shadowColor: Colors.primaryDark,
+    shadowOpacity: 0.23,
+    shadowOffset: { width: 0, height: 3 },
+    shadowRadius: 5,
+  },
   container: {
     flex: 1,
     backgroundColor: Colors.background,

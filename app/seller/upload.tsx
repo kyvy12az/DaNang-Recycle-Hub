@@ -75,7 +75,8 @@ export default function SellerUploadScreen() {
   const [showAddressMapPreview, setShowAddressMapPreview] = useState(false);
   const [manualQuantityInputs, setManualQuantityInputs] = useState<Record<string, string>>({});
   const { user } = useAuth();
-  const [selectedAddress, setSelectedAddress] = useState<string>(user?.address || 'Chưa cập nhật địa chỉ');
+  const [pickupPoint, setPickupPoint] = useState<{ address: string; lat: number; lng: number }>();
+  const selectedAddress = pickupPoint?.address || user?.address || 'Chưa cập nhật địa chỉ';
   const [userCoords, setUserCoords] = useState<{ lat: number, lng: number } | null>(null);
   const [greenPoints, setGreenPoints] = useState<any[]>([]);
   const [isUpdatingAddress, setIsUpdatingAddress] = useState(false);
@@ -85,12 +86,6 @@ export default function SellerUploadScreen() {
   useEffect(() => {
     
   }, []);
-
-  useEffect(() => {
-    if (user?.address) {
-      setSelectedAddress(user.address);
-    }
-  }, [user?.address]);
 
   useFocusEffect(
     useCallback(() => {
@@ -313,11 +308,10 @@ export default function SellerUploadScreen() {
   };
 
   // Xử lý chọn địa điểm thu gom
-  const handleSelectPoint = async (point: any) => {
+  const handleSelectPoint = async (point: { address: string; lat: number; lng: number }) => {
     try {
       setIsUpdatingAddress(true);
-      setSelectedAddress(point.address);
-      setUserCoords({ lat: point.lat, lng: point.lng });
+      setPickupPoint(point);
       setShowMapModal(false);
       Alert.alert('Thành công', 'Đã chọn địa chỉ thu gom.');
     } catch (error) {
@@ -457,10 +451,14 @@ export default function SellerUploadScreen() {
         pickupTime: pickupTimeToSend,
         note: note,
         address: selectedAddress,
+        ...(pickupPoint && {
+          pickupLat: String(pickupPoint.lat),
+          pickupLng: String(pickupPoint.lng),
+        }),
         imageUri: capturedImageUri || '',
       },
     });
-  }, [recognizedItems, selectedTime, useCustomTime, customPickupDate, note, selectedAddress, capturedImageUri, router]);
+  }, [recognizedItems, selectedTime, useCustomTime, customPickupDate, note, selectedAddress, pickupPoint, capturedImageUri, router]);
 
   const formatPrice = (price: number) => {
     return price.toLocaleString('vi-VN') + 'đ';

@@ -5,6 +5,7 @@ const authController = require("../controllers/authController");
 
 // api lấy danh sách bài thu gom rác 
 router.get("/", listingController.getListings);
+router.post("/suggestions", listingController.suggestListings);
 
 // api chi tiết bài thu gom rác theo id
 router.get("/:id", listingController.getListingById);

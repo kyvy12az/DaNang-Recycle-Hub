@@ -184,7 +184,7 @@ exports.googleLogin = async (req, res) => {
 exports.authMiddleware = (req, res, next) => {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(401).json({ message: "Không có token xác thực" });
+    return res.status(401).json({ code: "AUTH_TOKEN_MISSING", message: "Không có token xác thực" });
   }
   const token = authHeader.split(" ")[1];
   try {
@@ -192,7 +192,10 @@ exports.authMiddleware = (req, res, next) => {
     req.userId = decoded.id || decoded._id || decoded.userId;
     next();
   } catch (err) {
-    return res.status(401).json({ message: "Token không hợp lệ hoặc đã hết hạn" });
+    if (err.name === "TokenExpiredError") {
+      return res.status(401).json({ code: "AUTH_TOKEN_EXPIRED", message: "Phiên đăng nhập đã hết hạn" });
+    }
+    return res.status(401).json({ code: "AUTH_TOKEN_INVALID", message: "Token không hợp lệ" });
   }
 };
 

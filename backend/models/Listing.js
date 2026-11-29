@@ -56,6 +56,14 @@ const listingSchema = new mongoose.Schema(
             default: ""
         },
 
+        pickupLocation: {
+            type: new mongoose.Schema({
+                type: { type: String, enum: ["Point"], required: true },
+                coordinates: { type: [Number], required: true },
+            }, { _id: false }),
+            default: undefined,
+        },
+
         note: {
             type: String,
             default: ""
@@ -79,5 +87,7 @@ const listingSchema = new mongoose.Schema(
     },
     { timestamps: true }
 );
+
+listingSchema.index({ pickupLocation: "2dsphere" });
 
 module.exports = mongoose.model("Listing", listingSchema);

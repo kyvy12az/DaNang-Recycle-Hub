@@ -185,6 +185,7 @@ function RootLayoutNav() {
       <Stack.Screen name="buyer-listings" options={{ title: "Danh sách rác bán" }} />
       <Stack.Screen name="buyer-detail" options={{ title: "Chi tiết" }} />
       <Stack.Screen name="chat" options={{ title: "Nhắn tin" }} />
+      <Stack.Screen name="recycle-assistant" options={{ title: "Trợ lý tái chế" }} />
       <Stack.Screen name="rewards" options={{ title: "Đổi thưởng" }} />
       <Stack.Screen name="education-detail" options={{ title: "Chi tiết", headerShown: false }} />
       <Stack.Screen name="education-discussion" options={{ title: "Thảo luận xanh", headerShown: false }} />
