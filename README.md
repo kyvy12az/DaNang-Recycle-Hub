@@ -1,115 +1,435 @@
-# DaNang Recycle Hub
+# ♻️ DaNang Recycle Hub
 
-Ứng dụng di động hỗ trợ nhận diện, phân loại rác theo thời gian thực bằng YOLO và kết nối người bán vật liệu tái chế với người thu gom tại Đà Nẵng. Trợ lý AI giúp người dùng tra cứu hướng dẫn tái chế và tìm bài đăng phù hợp.
+Nền tảng kết nối người bán và người mua vật liệu tái chế tại Đà Nẵng, hỗ trợ giao dịch trực tuyến, quản lý điểm xanh, ví điện tử và hệ thống quản trị tập trung.
 
-## Tính năng chính
+---
 
-- **Nhận diện rác** — Quét qua camera theo thời gian thực để xem khung nhận diện, loại rác dự đoán và độ tin cậy. Trong luồng đăng bán, người dùng có thể chụp hoặc chọn ảnh, kiểm tra kết quả phân loại và nhập khối lượng.
-- **Đăng bán và thu gom** — Đăng vật liệu tái chế, chọn địa chỉ trên bản đồ và thời gian thu gom, tìm bài bán, nhận đơn và theo dõi trạng thái.
-- **Trợ lý AI tái chế** — Tra cứu hướng dẫn kèm nguồn, tìm bài bán theo loại vật liệu, khối lượng, khu vực hoặc bán kính. Bộ nhớ hội thoại giúp xử lý câu hỏi tiếp nối như “Còn trong 5 km thì sao?”.
-- **Nhắn tin và hẹn lịch** — Người bán và người thu gom trao đổi trực tiếp, dùng AI tạo lịch nháp, gửi và xác nhận lời hẹn. Hệ thống gửi lời nhắc trong tin nhắn trước 30 phút và khi đến giờ hẹn.
-- **Tài khoản và cộng đồng** — Quản lý hồ sơ, xem ví và giao dịch, tích lũy Điểm Xanh, đổi quà, đọc bài viết kiến thức và xem bảng xếp hạng.
-- **Quản trị** — Quản lý người dùng, đơn thu gom, danh mục và giá vật liệu, bài viết, quà tặng và bảng xếp hạng.
+## 📋 Giới thiệu
 
-## Cấu trúc dự án
+**DaNang Recycle Hub** là hệ sinh thái hỗ trợ thu gom và tái chế rác thải thông minh, giúp người dân, người thu gom và doanh nghiệp tái chế kết nối với nhau thông qua nền tảng số.
 
-| Thư mục | Vai trò |
-| --- | --- |
-| `app/` | Ứng dụng di động dùng React Native, Expo Router và TypeScript |
-| `admin/` | Trang quản trị dùng React, Vite và Tailwind CSS |
-| `backend/` | API Express, xác thực JWT, dữ liệu MongoDB và kết nối Socket.IO |
-| `ai-server/` | Dịch vụ FastAPI chạy mô hình YOLO cho ảnh và khung hình camera |
-| `agentic-rag/` | Dịch vụ FastAPI dùng LangChain và LangGraph cho trợ lý tái chế và lịch nháp |
-| `docs/` | Tài liệu kỹ thuật và hình minh họa |
+Hệ thống gồm:
 
-Trợ lý AI truy xuất hướng dẫn theo ngữ nghĩa từ **Supabase** bằng **Jina Embeddings**. Bài bán được tìm qua API Express từ **MongoDB**. Bộ nhớ trợ lý lưu trong `chat_sessions`, còn lịch hẹn lưu trong `pickup_schedules`.
+* 📱 Mobile App (Expo / React Native)
+* 💻 Admin Dashboard (React + Vite)
+* ⚙️ Backend API (Node.js + Express)
+* 🔄 Realtime Socket Server
+* 🗄️ MongoDB Database
 
-## Cài đặt và chạy trên Windows
+---
 
-Chuẩn bị Node.js LTS, npm, Python 3.11, Git và một MongoDB đang chạy hoặc một cụm MongoDB Atlas. Mở một cửa sổ PowerShell riêng cho mỗi dịch vụ. Các khối lệnh bên dưới bắt đầu tại thư mục gốc sau khi clone.
+## ✨ Tính năng chính
 
-### 1. Chuẩn bị dự án
+### Người dùng
 
-```powershell
-git clone https://github.com/kyvy12az/DaNang-Recycle-Hub.git
-cd DaNang-Recycle-Hub
-Copy-Item .env.example .env
+* Đăng ký / Đăng nhập
+* Xác thực Google OAuth
+* Quản lý hồ sơ cá nhân
+* Upload ảnh đại diện
+* Quản lý ví điện tử
+* Nạp / rút tiền
+* Theo dõi lịch sử giao dịch
+* Tích lũy điểm xanh
+* Đổi thưởng
+
+### Người bán
+
+* Tạo đơn bán vật liệu tái chế
+* Theo dõi trạng thái đơn hàng
+* Xác nhận giao dịch
+
+### Tài xế / Thu gom
+
+* Nhận đơn thu gom
+* Cập nhật trạng thái vận chuyển
+* Hoàn thành giao dịch
+
+### Quản trị viên
+
+* Quản lý người dùng
+* Quản lý đơn hàng
+* Quản lý phần thưởng
+* Quản lý cấu hình hệ thống
+* Xem báo cáo và thống kê
+
+### AI & Bản đồ
+
+* Nhận diện rác bằng AI
+* Hiển thị vị trí điểm thu gom
+* Tìm kiếm địa điểm thông qua Goong Maps
+
+### Realtime
+
+* Cập nhật trạng thái giao dịch tức thời bằng WebSocket
+
+---
+
+# 🏗️ Kiến trúc hệ thống
+
+```text
+DaNangRecycleHub
+│
+├── app/                # Mobile App (Expo)
+├── admin/              # Admin Dashboard (Vite + React)
+├── backend/            # Express API + Socket Server
+│
+├── components/         # Shared UI Components
+├── contexts/           # React Contexts
+├── hooks/              # Custom Hooks
+├── constants/          # Constants
+├── assets/             # Images & Static Resources
+│
+└── README.md
 ```
 
-Điền `MONGO_URI` và `JWT_SECRET` vào `.env` ở thư mục gốc. Express và dịch vụ Agentic RAG dùng cùng `JWT_SECRET`.
+---
 
-| Biến | Mục đích |
-| --- | --- |
-| `EXPO_PUBLIC_API_URL` | Địa chỉ Express mà thiết bị chạy Expo có thể truy cập |
-| `MONGO_URI`, `JWT_SECRET`, `PORT` | Kết nối MongoDB, ký và xác minh JWT, cổng Express |
-| `YOLO_URL` | Địa chỉ dịch vụ YOLO, ví dụ `http://127.0.0.1:8000` |
-| `RECYCLE_CHAT_SERVICE_URL` | Địa chỉ FastAPI của trợ lý AI, mặc định `http://127.0.0.1:8001` |
-| `OPENAI_API_KEY`, `GROQ_API_KEY` | Khóa API cho trợ lý AI và phân tích câu tìm bài |
-| `JINA_API_KEY`, `SUPABASE_SECRET_KEY` | Tạo embedding và truy cập kho hướng dẫn |
-| `SUPABASE_URL` hoặc `EXPO_PUBLIC_SUPABASE_URL` | Địa chỉ dự án Supabase |
-| `ADMIN_WEB_ORIGIN` | Origin của trang quản trị, ví dụ `http://localhost:5173` |
+# 🚀 Công nghệ sử dụng
 
-Các biến AI có thể thêm trực tiếp vào `.env` gốc. Xem [.env.example](.env.example) để cấu hình thêm Google OAuth, GitHub OAuth, lưu trữ ảnh, Goong Maps và MoMo khi dùng các chức năng tương ứng. Giữ các khóa bí mật ở phía máy chủ.
+## Frontend Mobile
 
-### 2. Chạy dịch vụ YOLO
+* React Native
+* Expo SDK
+* Expo Router
+* TypeScript
 
-Đặt `YOLO_URL=http://127.0.0.1:8000` trong `.env` gốc để Express dùng tiến trình YOLO được khởi động bằng các lệnh dưới đây.
+## Frontend Admin
 
-```powershell
-cd ai-server
-py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
+* React
+* Vite
+* TailwindCSS
+* TypeScript
+
+## Backend
+
+* Node.js
+* Express.js
+* Socket.IO
+* JWT Authentication
+
+## Database
+
+* MongoDB
+
+## Third-party Services
+
+* Google OAuth
+* Supabase Storage
+* Goong Maps API
+* Gemini AI
+* Azure Custom Vision
+* Momo Payment Gateway
+
+---
+
+# 📦 Yêu cầu hệ thống
+
+* Node.js 18+
+* npm hoặc Yarn
+* MongoDB 6+
+* Git
+
+Kiểm tra phiên bản:
+
+```bash
+node -v
+npm -v
 ```
 
-### 3. Chạy Express API
+---
 
-```powershell
+# ⚙️ Cài đặt dự án
+
+Clone source code:
+
+```bash
+git clone <repository-url>
+cd DaNangRecycleHub
+```
+
+Cài đặt dependencies:
+
+```bash
+npm install
+```
+
+hoặc
+
+```bash
+yarn install
+```
+
+---
+
+# 🔑 Cấu hình môi trường (.env)
+
+Tạo file `.env` từ mẫu:
+
+```bash
+cp .env.example .env
+```
+
+Hoặc tạo thủ công với các biến sau:
+
+```env
+# API
+EXPO_PUBLIC_API_URL=
+
+# Google OAuth
+EXPO_PUBLIC_EXPO_PROJECT_FULL_NAME=
+EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=
+EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=
+EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID=
+EXPO_PUBLIC_GOOGLE_EXPO_CLIENT_ID=
+
+# Supabase
+EXPO_PUBLIC_SUPABASE_URL=
+EXPO_PUBLIC_SUPABASE_ANON_KEY=
+EXPO_PUBLIC_SUPABASE_LISTINGS_BUCKET=
+
+# Goong API
+EXPO_PUBLIC_GOONG_API_KEY=
+EXPO_PUBLIC_GOONG_REST_KEY=
+EXPO_PUBLIC_ENDPOINT_GOONG_REST=
+
+# Backend
+MONGO_URI=
+PORT=5000
+
+JWT_SECRET=
+
+# Admin Panel & Github OAuth
+ADMIN_WEB_ORIGIN=
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+ADMIN_ALLOWED_EMAILS=
+
+# Azure Custom Vision
+AZURE_CUSTOM_VISION_KEY=
+AZURE_CUSTOM_VISION_ENDPOINT=
+AZURE_PROJECT_ID=
+AZURE_ITERATION_NAME=
+
+# Gemini API
+EXPO_PUBLIC_GEMINI_API_KEY=
+
+# Momo Payment
+MOMO_PARTNER_CODE=
+MOMO_ACCESS_KEY=
+MOMO_SECRET_KEY=
+MOMO_REDIRECT_URL=
+MOMO_IPN_URL=
+```
+
+---
+
+## 📖 Giải thích các biến môi trường
+
+| Biến                          | Mô tả                      |
+| ----------------------------- | -------------------------- |
+| EXPO_PUBLIC_API_URL           | URL Backend API            |
+| MONGO_URI                     | Chuỗi kết nối MongoDB      |
+| JWT_SECRET                    | Khóa mã hóa JWT            |
+| ADMIN_WEB_ORIGIN              | Domain của Admin Dashboard |
+| GITHUB_CLIENT_ID              | Github OAuth Client ID     |
+| GITHUB_CLIENT_SECRET          | Github OAuth Secret        |
+| EXPO_PUBLIC_SUPABASE_URL      | URL Supabase               |
+| EXPO_PUBLIC_SUPABASE_ANON_KEY | Supabase Public Key        |
+| EXPO_PUBLIC_GOONG_API_KEY     | Goong Maps API Key         |
+| EXPO_PUBLIC_GEMINI_API_KEY    | Gemini API Key             |
+| MOMO_PARTNER_CODE             | Mã đối tác Momo            |
+| MOMO_ACCESS_KEY               | Access Key Momo            |
+| MOMO_SECRET_KEY               | Secret Key Momo            |
+
+---
+
+# ▶️ Chạy Backend
+
+```bash
 cd backend
+
 npm install
+
 npm run dev
 ```
 
-API mặc định chạy tại `http://localhost:5000`.
+Server mặc định:
 
-### 4. Chạy dịch vụ Agentic RAG
-
-```powershell
-cd agentic-rag
-py -3.11 -m venv .venv-win
-.\.venv-win\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv-win\Scripts\python.exe -m uvicorn chat_api:app --host 127.0.0.1 --port 8001
+```text
+http://localhost:5000
 ```
 
-Nếu Supabase chưa có kho hướng dẫn, làm theo [hướng dẫn Agentic RAG](agentic-rag/README.md) để tạo bảng, nạp embedding và tạo hàm tìm kiếm. Tài liệu này cũng có ví dụ kiểm thử chatbot bằng Postman.
+---
 
-### 5. Chạy ứng dụng di động
+# 📱 Chạy Mobile App
 
-Tại **thư mục gốc** của dự án:
+```bash
+cd app
 
-```powershell
 npm install
-npm start
+
+npx expo start
 ```
 
-Nếu chạy trên điện thoại thật, đặt `EXPO_PUBLIC_API_URL` thành địa chỉ IP nội mạng của máy chạy Express, ví dụ `http://192.168.1.10:5000`, và kết nối hai thiết bị vào cùng mạng. Có thể chạy `npm run android` hoặc `npm run ios` để tạo bản chạy native với bộ công cụ tương ứng.
+Hoặc:
 
-### 6. Chạy trang quản trị
+```bash
+npx expo start --tunnel
+```
 
-Tạo `admin/.env.local` với `VITE_API_URL=http://localhost:5000`. Để đăng nhập GitHub, cấu hình thêm `VITE_GITHUB_CLIENT_ID` và các biến GitHub OAuth phía Express.
+Sau đó:
 
-```powershell
+* Android → Expo Go
+* iOS → Expo Go
+* Web → Nhấn `w`
+
+---
+
+# 💻 Chạy Admin Dashboard
+
+```bash
 cd admin
+
 npm install
+
 npm run dev
 ```
 
-Mở `http://localhost:5173`.
+Mặc định:
 
-## Kiểm tra nhanh
+```text
+http://localhost:5173
+```
 
-- Mở `http://127.0.0.1:8000/health` để kiểm tra dịch vụ YOLO.
-- Dùng Postman gửi `POST http://127.0.0.1:8001/api/chat` với JWT của ứng dụng để thử trợ lý AI.
-- Chạy `npm run lint` ở thư mục gốc để kiểm tra mã ứng dụng di động. Chạy `npm test` trong `admin/` để chạy bộ kiểm thử trang quản trị.
+---
 
-Dự án được thực hiện phục vụ học tập và nghiên cứu.
+# 🔄 Realtime Socket
+
+Socket server được khởi tạo tại:
+
+```text
+backend/socketEvents.js
+```
+
+Client kết nối thông qua:
+
+```text
+hooks/useSocket.ts
+```
+
+---
+
+# 🧪 Kiểm thử
+
+Backend:
+
+```bash
+cd backend
+
+npm test
+```
+
+---
+
+# 📂 Các file quan trọng
+
+## Mobile
+
+```text
+app/(tabs)/profile.tsx
+```
+
+Ví dụ giao diện hồ sơ người dùng.
+
+## Authentication
+
+```text
+contexts/AuthContext.tsx
+```
+
+Quản lý đăng nhập và token.
+
+## Avatar Upload
+
+```text
+hooks/useAvatarUpload.ts
+```
+
+Upload ảnh đại diện lên hệ thống.
+
+## Socket
+
+```text
+backend/socketEvents.js
+```
+
+Xử lý realtime events.
+
+---
+
+# 🚀 Build Production
+
+## Mobile
+
+Android:
+
+```bash
+eas build --platform android
+```
+
+iOS:
+
+```bash
+eas build --platform ios
+```
+
+## Admin
+
+```bash
+npm run build
+```
+
+## Backend
+
+Khuyến nghị sử dụng:
+
+```bash
+pm2 start server.js
+```
+
+---
+
+# 🤝 Đóng góp
+
+1. Fork repository
+2. Tạo branch mới
+
+```bash
+git checkout -b feature/new-feature
+```
+
+3. Commit
+
+```bash
+git commit -m "Add new feature"
+```
+
+4. Push
+
+```bash
+git push origin feature/new-feature
+```
+
+5. Tạo Pull Request
+
+---
+
+# 📄 License
+
+This project is developed for educational and research purposes.
+
+---
+
+## © DaNang Recycle Hub
+
+Xây dựng vì một Đà Nẵng xanh hơn, sạch hơn và bền vững hơn. ♻️

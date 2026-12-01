@@ -1,13 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { requireOptionalNativeModule } from "expo";
 import { View, Text, StyleSheet, Animated, Image, StatusBar, Platform, Easing } from "react-native";
-import { Recycle, Leaf, Package, Droplets } from "lucide-react-native";
+import { Leaf, Package, Droplets } from "lucide-react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Constants from 'expo-constants';
-import Colors from "@/constants/colors";
+import { Colors } from "@/constants/colors";
+import { LinearGradient } from "expo-linear-gradient";
+import { brandGradient, mobileSpacing, mobileType } from "@/constants/auth-theme";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { SocketProvider, useSocket } from "@/contexts/SocketContext";
 import Toast, { BaseToast, ErrorToast, InfoToast } from 'react-native-toast-message';
@@ -249,8 +251,7 @@ function AppSplash({ onFinish }: { onFinish: () => void }) {
   return (
     <Animated.View style={[splashStyles.container, { opacity: exit }]} pointerEvents="auto">
       <StatusBar barStyle="light-content" />
-      <View style={splashStyles.glowTop} />
-      <View style={splashStyles.glowBottom} />
+      <LinearGradient colors={brandGradient} style={StyleSheet.absoluteFill} />
       <View style={splashStyles.content}>
         <View style={splashStyles.emblemStage}>
           <Animated.View style={[splashStyles.material, {
@@ -294,10 +295,8 @@ function AppSplash({ onFinish }: { onFinish: () => void }) {
           opacity: copy,
           transform: [{ translateY: copy.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }],
         }]}>
-          <Text style={splashStyles.eyebrow}>ĐÀ NẴNG · SỐNG XANH</Text>
-          <Text style={splashStyles.title}>DaNang <Text style={splashStyles.titleAccent}>Recycle Hub</Text></Text>
+          <Text style={splashStyles.title}>DaNang Recycle Hub</Text>
           <Text style={splashStyles.slogan}>Tái chế vì một Đà Nẵng xanh</Text>
-          <View style={splashStyles.rule}><Recycle size={16} color="#B7D98A" /></View>
         </Animated.View>
       </View>
     </Animated.View>
@@ -308,18 +307,16 @@ const splashStyles = StyleSheet.create({
   container: {
     ...StyleSheet.absoluteFill,
     zIndex: 99999,
-    backgroundColor: '#173922',
+    backgroundColor: Colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  glowTop: { position: 'absolute', width: 350, height: 350, borderRadius: 175, backgroundColor: '#285837', top: -180, right: -140, opacity: 0.55 },
-  glowBottom: { position: 'absolute', width: 300, height: 300, borderRadius: 150, backgroundColor: '#206352', bottom: -190, left: -150, opacity: 0.35 },
   content: {
     alignItems: 'center',
     justifyContent: 'center',
     width: '100%',
-    paddingHorizontal: 24,
+    paddingHorizontal: mobileSpacing.page,
   },
   emblemStage: { width: 238, height: 238, justifyContent: 'center', alignItems: 'center' },
   logoContainer: {
@@ -333,17 +330,15 @@ const splashStyles = StyleSheet.create({
     borderColor: 'rgba(214, 238, 189, 0.35)',
   },
   logoImage: { width: '100%', height: '100%' },
-  material: { position: 'absolute', left: 91, top: 91, width: 56, height: 56, borderRadius: 20, backgroundColor: '#24543A', alignItems: 'center', justifyContent: 'center' },
-  textGroup: { alignItems: 'center', marginTop: 28, minHeight: 128 },
-  eyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 3, color: '#B7D98A', marginBottom: 14 },
-  title: { fontSize: 26, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.6, textAlign: 'center' },
-  titleAccent: { color: '#B7D98A' },
-  slogan: { marginTop: 10, fontSize: 14, color: '#D7E7D5', textAlign: 'center' },
-  rule: { marginTop: 22, width: 60, alignItems: 'center', borderTopWidth: 1, borderTopColor: '#6C9B72', paddingTop: 10 },
+  material: { position: 'absolute', left: 91, top: 91, width: 56, height: 56, borderRadius: 20, backgroundColor: Colors.primaryDark, alignItems: 'center', justifyContent: 'center' },
+  textGroup: { alignItems: 'center', marginTop: mobileSpacing.lg },
+  title: { ...mobileType.brand, color: Colors.white, textAlign: 'center' },
+  slogan: { ...mobileType.body, marginTop: mobileSpacing.xs, color: Colors.white, textAlign: 'center' },
 });
 
 export default function RootLayout() {
   const [showSplash, setShowSplash] = useState<boolean>(true);
+  const finishSplash = useCallback(() => setShowSplash(false), []);
 
   useEffect(() => {
     void SplashScreen.hideAsync();
@@ -358,7 +353,7 @@ export default function RootLayout() {
             <AuthGate>
               <RootLayoutNav />
             </AuthGate>
-            {showSplash && <AppSplash onFinish={() => setShowSplash(false)} />}
+            {showSplash && <AppSplash onFinish={finishSplash} />}
             <Toast config={toastConfig} />
           </GestureHandlerRootView>
         </SocketProvider>

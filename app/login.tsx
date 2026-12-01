@@ -21,8 +21,9 @@ import { Image } from 'expo-image';
 import { Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react-native';
 import * as WebBrowser from 'expo-web-browser';
 import Constants from 'expo-constants';
-import Colors from '@/constants/colors';
+import { Colors } from '@/constants/colors';
 import AuthHero from '@/components/AuthHero';
+import { authStyles, brandGradient, mobileSpacing } from '@/constants/auth-theme';
 import { useAuth } from '@/contexts/AuthContext';
 import Toast from 'react-native-toast-message';
 
@@ -233,116 +234,118 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.container}>
-      <LinearGradient
-        colors={['#FFFFFF', '#FFFFFF', '#F4F8F1']}
-        style={StyleSheet.absoluteFill}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-      />
-
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.flex}>
         <ScrollView
-          contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 24 }]}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + mobileSpacing.lg }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <AuthHero topInset={insets.top} variant="login" />
+          <AuthHero topInset={insets.top} />
 
-          {/* FORM SECTION */}
-          <Animated.View style={[styles.formSection, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
-            <Text style={styles.welcomeText}>Đăng nhập</Text>
-            <Text style={styles.subtitleText}>Chào mừng bạn quay trở lại!</Text>
+          <View style={styles.formWrapper}>
+            <Animated.View style={[styles.formSection, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
+              <Text accessibilityRole="header" style={styles.welcomeText}>Đăng nhập</Text>
+              <Text style={styles.subtitleText}>Chào mừng bạn quay trở lại.</Text>
 
-            <View style={styles.inputGroup}>
-              <View style={[styles.inputContainer, email ? styles.inputActive : null]}>
-                <Mail size={20} color={email ? '#2E7D32' : Colors.textLight} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Email"
-                  placeholderTextColor={Colors.textLight}
-                  value={email}
-                  onChangeText={setEmail}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  editable={!isDisabled}
-                />
+              <View style={styles.inputGroup}>
+                <View style={styles.field}>
+                  <Text style={styles.fieldLabel} accessible={false}>Email</Text>
+                  <View style={[styles.inputContainer, email ? styles.inputActive : null]}>
+                    <Mail size={20} color={email ? '#2E7D32' : Colors.textLight} />
+                    <TextInput
+                      style={styles.input}
+                      accessibilityLabel="Email"
+                      placeholder="ban@example.com"
+                      placeholderTextColor={Colors.textSecondary}
+                      value={email}
+                      onChangeText={setEmail}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      editable={!isDisabled}
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.field}>
+                  <Text style={styles.fieldLabel} accessible={false}>Mật khẩu</Text>
+                  <View style={[styles.inputContainer, password ? styles.inputActive : null]}>
+                    <Lock size={20} color={password ? '#2E7D32' : Colors.textLight} />
+                    <TextInput
+                      style={styles.input}
+                      accessibilityLabel="Mật khẩu"
+                      placeholder="Nhập mật khẩu"
+                      placeholderTextColor={Colors.textSecondary}
+                      value={password}
+                      onChangeText={setPassword}
+                      secureTextEntry={!showPassword}
+                      editable={!isDisabled}
+                    />
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"} onPress={() => setShowPassword(!showPassword)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                      {showPassword ? <EyeOff size={20} color={Colors.textLight} /> : <Eye size={20} color={Colors.textLight} />}
+                    </TouchableOpacity>
+                  </View>
+                </View>
               </View>
 
-              <View style={[styles.inputContainer, password ? styles.inputActive : null]}>
-                <Lock size={20} color={password ? '#2E7D32' : Colors.textLight} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Mật khẩu"
-                  placeholderTextColor={Colors.textLight}
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry={!showPassword}
-                  editable={!isDisabled}
-                />
-                <TouchableOpacity onPress={() => setShowPassword(!showPassword)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                  {showPassword ? <EyeOff size={20} color={Colors.textLight} /> : <Eye size={20} color={Colors.textLight} />}
+              <TouchableOpacity
+                style={styles.forgotButton}
+                onPress={() => router.push('/forgot-password' as any)}
+                disabled={isDisabled}
+              >
+                <Text style={styles.forgotText}>Quên mật khẩu?</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.primaryButton, isDisabled && styles.primaryButtonDisabled]}
+                onPress={handleLogin}
+                disabled={isDisabled}
+                activeOpacity={0.8}
+              >
+                <LinearGradient
+                  colors={brandGradient}
+                  style={styles.primaryGradient}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                >
+                  {isLoggingIn ? (
+                    <ActivityIndicator color={Colors.white} size="small" />
+                  ) : (
+                    <>
+                      <Text style={styles.primaryButtonText}>Đăng nhập</Text>
+                      <ArrowRight size={20} color={Colors.white} />
+                    </>
+                  )}
+                </LinearGradient>
+              </TouchableOpacity>
+
+              <View style={styles.dividerRow}>
+                <View style={styles.dividerLine} />
+                <Text style={styles.dividerText}>hoặc tiếp tục với</Text>
+                <View style={styles.dividerLine} />
+              </View>
+
+              <View style={styles.socialRow}>
+                <TouchableOpacity style={styles.socialButton} onPress={() => handleSocialLogin('google')} disabled={isDisabled || (supportsGoogleAuth && !googleRequest)}>
+                  <Image source={require('@/assets/images/icons/google.png')} style={styles.socialIcon} contentFit="contain" />
+                  <Text style={styles.socialButtonText}>Google</Text>
+                  {(isGoogleLogging || googleOauthLoading) && <ActivityIndicator size="small" color={Colors.textSecondary} style={{ marginLeft: 4 }} />}
+                </TouchableOpacity>
+
+                <TouchableOpacity style={styles.socialButton} onPress={() => handleSocialLogin('zalo')} disabled={isDisabled}>
+                  <Image source={require('@/assets/images/icons/zalo.png')} style={styles.socialIcon} contentFit="contain" />
+                  <Text style={styles.socialButtonText}>Zalo</Text>
                 </TouchableOpacity>
               </View>
-            </View>
 
-            <TouchableOpacity
-              style={styles.forgotButton}
-              onPress={() => router.push('/forgot-password' as any)}
-              disabled={isDisabled}
-            >
-              <Text style={styles.forgotText}>Quên mật khẩu?</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.primaryButton, isDisabled && styles.primaryButtonDisabled]}
-              onPress={handleLogin}
-              disabled={isDisabled}
-              activeOpacity={0.8}
-            >
-              <LinearGradient
-                colors={isDisabled ? ['#A5D6A7', '#A5D6A7'] : ['#2E7D32', '#43A047']}
-                style={styles.primaryGradient}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-              >
-                {isLoggingIn ? (
-                  <ActivityIndicator color={Colors.white} size="small" />
-                ) : (
-                  <>
-                    <Text style={styles.primaryButtonText}>Đăng nhập</Text>
-                    <ArrowRight size={20} color={Colors.white} />
-                  </>
-                )}
-              </LinearGradient>
-            </TouchableOpacity>
-
-            <View style={styles.dividerRow}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>hoặc tiếp tục với</Text>
-              <View style={styles.dividerLine} />
-            </View>
-
-            <View style={styles.socialRow}>
-              <TouchableOpacity style={styles.socialButton} onPress={() => handleSocialLogin('google')} disabled={isDisabled || (supportsGoogleAuth && !googleRequest)}>
-                <Image source={require('@/assets/images/icons/google.png')} style={styles.socialIcon} contentFit="contain" />
-                <Text style={styles.socialButtonText}>Google</Text>
-                {(isGoogleLogging || googleOauthLoading) && <ActivityIndicator size="small" color={Colors.textSecondary} style={{ marginLeft: 4 }} />}
-              </TouchableOpacity>
-
-              <TouchableOpacity style={styles.socialButton} onPress={() => handleSocialLogin('zalo')} disabled={isDisabled}>
-                <Image source={require('@/assets/images/icons/zalo.png')} style={styles.socialIcon} contentFit="contain" />
-                <Text style={styles.socialButtonText}>Zalo</Text>
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.footerRow}>
-              <Text style={styles.footerText}>Chưa có tài khoản? </Text>
-              <TouchableOpacity onPress={() => router.push('/register' as any)} disabled={isDisabled}>
-                <Text style={styles.footerLink}>Đăng ký ngay</Text>
-              </TouchableOpacity>
-            </View>
-          </Animated.View>
+              <View style={styles.footerRow}>
+                <Text style={styles.footerText}>Chưa có tài khoản? </Text>
+                <TouchableOpacity onPress={() => router.push('/register' as any)} disabled={isDisabled}>
+                  <Text style={styles.footerLink}>Đăng ký ngay</Text>
+                </TouchableOpacity>
+              </View>
+            </Animated.View>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
@@ -350,41 +353,7 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  flex: { flex: 1 },
-  scrollContent: { flexGrow: 1 },
-  formSection: { flex: 1, paddingHorizontal: 24, paddingTop: 28 },
-  welcomeText: { fontSize: 28, fontWeight: '800', color: Colors.text, marginBottom: 6 },
-  subtitleText: { fontSize: 15, color: Colors.textSecondary, marginBottom: 24 },
-  errorContainer: { backgroundColor: '#FFEBEE', borderRadius: 12, padding: 12, marginBottom: 16, borderLeftWidth: 4, borderLeftColor: Colors.error },
-  errorText: { color: Colors.error, fontSize: 13, fontWeight: '500' },
-  inputGroup: { gap: 16 },
-  inputContainer: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.white,
-    borderRadius: 16, paddingHorizontal: 16, paddingVertical: 16, gap: 12,
-    borderWidth: 1.5, borderColor: '#EEEEEE',
-    elevation: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 3,
-  },
-  inputActive: { borderColor: '#A5D6A7', backgroundColor: '#F1F8E9' },
-  input: { flex: 1, fontSize: 16, color: Colors.text, padding: 0 },
-  forgotButton: { alignSelf: 'flex-end', marginTop: 12, marginBottom: 24 },
-  forgotText: { fontSize: 14, color: '#2E7D32', fontWeight: '700' },
-  primaryButton: { borderRadius: 16, overflow: 'hidden', elevation: 4, shadowColor: '#2E7D32', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8 },
-  primaryButtonDisabled: { elevation: 0, shadowOpacity: 0 },
-  primaryGradient: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 18, gap: 10 },
-  primaryButtonText: { fontSize: 17, fontWeight: '700', color: Colors.white },
-  dividerRow: { flexDirection: 'row', alignItems: 'center', marginVertical: 28, gap: 12 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: '#E0E0E0' },
-  dividerText: { fontSize: 13, color: Colors.textLight, fontWeight: '500' },
-  socialRow: { flexDirection: 'row', gap: 16 },
-  socialButton: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    backgroundColor: Colors.white, borderRadius: 16, paddingVertical: 16, gap: 10,
-    borderWidth: 1.5, borderColor: '#EEEEEE',
-  },
-  socialIcon: { width: 22, height: 22 },
-  socialButtonText: { fontSize: 15, fontWeight: '600', color: Colors.text },
-  footerRow: { flexDirection: 'row', justifyContent: 'center', marginTop: 32 },
-  footerText: { fontSize: 15, color: Colors.textSecondary },
-  footerLink: { fontSize: 15, fontWeight: '700', color: '#2E7D32' },
+  ...authStyles,
+  forgotButton: { alignSelf: 'flex-end', marginTop: mobileSpacing.sm, marginBottom: mobileSpacing.lg },
+  forgotText: { fontSize: 14, color: Colors.primary, fontWeight: '700' },
 });

@@ -63,7 +63,7 @@
         {
           "image": "./assets/images/logo.png",
           "resizeMode": "contain",
-          "backgroundColor": "#173922"
+          "backgroundColor": "#2E7D32"
         }
       ],
       "expo-status-bar",
