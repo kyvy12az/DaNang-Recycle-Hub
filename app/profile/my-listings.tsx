@@ -7,15 +7,15 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
+  StatusBar,
 } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import { Stack } from 'expo-router';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   Leaf,
   Clock,
   MapPin,
-  Scale,
   Check,
   PackageOpen,
   Hourglass,
@@ -23,11 +23,11 @@ import {
   CheckCircle2,
   XCircle,
   Bookmark,
-  ChevronRight,
   FileSearch2,
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Colors from '@/constants/colors';
+import { Colors } from '@/constants/colors';
+import { brandGradient, mobileSpacing, mobileType } from '@/constants/auth-theme';
 import { useAuth } from '@/contexts/AuthContext';
 import BackButton from '@/components/BackButton';
 
@@ -45,15 +45,15 @@ const getStatusMeta = (status: string) => {
       return { bg: '#E3F2FD', text: '#1565C0', label: 'Đã duyệt', icon: <PackageCheck size={13} color="#1565C0" strokeWidth={2.5} /> };
     case 'pending_confirmation':
       return {
-        bg: '#FFF3E0', 
-        text: '#E65100', 
+        bg: '#FFF3E0',
+        text: '#E65100',
         label: 'Chờ xác nhận',
         icon: <FileSearch2 size={13} color="#E65100" strokeWidth={2.5} />
       };
     case 'pending':
       return { bg: '#E8F5E9', text: '#94A3B8', label: 'Đang thu gom', icon: <Clock size={13} color="#94A3B8" strokeWidth={2.5} /> };
     case 'completed':
-      return { bg: '#E8F5E9', text: '#2E7D32', label: 'Thu gom xong', icon: <CheckCircle2 size={13} color="#2E7D32" strokeWidth={2.5} /> };
+      return { bg: '#E8F5E9', text: '#2E7D32', label: 'Thu gom xong', icon: <CheckCircle2 size={13} color={Colors.primary} strokeWidth={2.5} /> };
     case 'rejected':
       return { bg: '#FFEBEE', text: '#C62828', label: 'Từ chối', icon: <XCircle size={13} color="#C62828" strokeWidth={2.5} /> };
     default:
@@ -62,7 +62,6 @@ const getStatusMeta = (status: string) => {
 };
 
 export default function MyListingsScreen() {
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { getAuthToken } = useAuth();
 
@@ -72,8 +71,7 @@ export default function MyListingsScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   // fetch danh sách bài rác của tôi
-  const fetchListings = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
+  const fetchListings = useCallback(async () => {
     try {
       const token = await getAuthToken();
       if (!token) return;
@@ -94,11 +92,14 @@ export default function MyListingsScreen() {
     }
   }, [getAuthToken]);
 
-  useEffect(() => { fetchListings(); }, [fetchListings]);
+  useEffect(() => {
+    const timeout = setTimeout(() => { void fetchListings(); }, 0);
+    return () => clearTimeout(timeout);
+  }, [fetchListings]);
 
   const handleRefresh = () => {
     setRefreshing(true);
-    fetchListings(true);
+    fetchListings();
   };
 
   const filtered = listings.filter(l =>
@@ -119,11 +120,7 @@ export default function MyListingsScreen() {
       .join(', ');
 
     return (
-      <TouchableOpacity
-        style={styles.card}
-        activeOpacity={0.9}
-      // onPress={() => router.push(`/buyer-detail/${id}`)}
-      >
+      <View style={styles.card}>
         <View style={styles.imageWrap}>
           <Image
             source={{ uri: imgUri }}
@@ -131,25 +128,12 @@ export default function MyListingsScreen() {
             contentFit="cover"
             transition={300}
           />
-          <LinearGradient
-            colors={['transparent', 'rgba(0,0,0,0.6)']}
-            style={styles.imageOverlay}
-          />
-          <View style={styles.priceChip}>
-            <Text style={styles.priceChipText}>
-              {new Intl.NumberFormat('vi-VN').format(item.totalPrice)}đ
-            </Text>
-          </View>
-          <View style={styles.weightChip}>
-            <Scale size={11} color="#fff" />
-            <Text style={styles.weightChipText}>{item.totalWeight} kg</Text>
-          </View>
         </View>
 
         <View style={styles.cardBody}>
           <View style={styles.cardTopRow}>
             <View>
-              <Text style={styles.cardIdLabel}>MÃ ĐƠN HÀNG</Text>
+              <Text style={styles.cardIdLabel}>Mã bài đăng</Text>
               <Text style={styles.cardIdValue}>#{shortId}</Text>
             </View>
             <View style={[styles.statusBadge, { backgroundColor: s.bg }]}>
@@ -161,10 +145,10 @@ export default function MyListingsScreen() {
           </View>
 
           <View style={styles.itemsRow}>
-            <Leaf size={14} color="#4CAF50" style={{ marginTop: 2 }} />
+            <Leaf size={14} color={Colors.primary} style={{ marginTop: 2 }} />
             <Text style={styles.itemsText} numberOfLines={2}>{itemNames || 'Không có vật phẩm'}</Text>
           </View>
-          
+
           <View style={styles.statsStrip}>
             <View style={styles.statsCell}>
               <Text style={styles.statsCellLabel}>Khối lượng</Text>
@@ -173,7 +157,7 @@ export default function MyListingsScreen() {
             <View style={styles.statsDiv} />
             <View style={styles.statsCell}>
               <Text style={styles.statsCellLabel}>Thành tiền</Text>
-              <Text style={[styles.statsCellValue, { color: '#2E7D32' }]}>
+              <Text style={[styles.statsCellValue, { color: Colors.primary }]}>
                 {new Intl.NumberFormat('vi-VN').format(item.totalPrice)}đ
               </Text>
             </View>
@@ -187,7 +171,7 @@ export default function MyListingsScreen() {
           <View style={styles.cardFooter}>
             {item.pickupTime && (
               <View style={styles.footerRow}>
-                <Clock size={12} color="#78909C" />
+                <Clock size={12} color={Colors.textSecondary} />
                 <Text style={styles.footerText} numberOfLines={1}>
                   Hẹn thu gom:{' '}
                   <Text style={styles.footerBold}>{item.pickupTime}</Text>
@@ -196,43 +180,38 @@ export default function MyListingsScreen() {
             )}
             {item.address && (
               <View style={styles.footerRow}>
-                <MapPin size={12} color="#78909C" />
+                <MapPin size={12} color={Colors.textSecondary} />
                 <Text style={styles.footerText} numberOfLines={1}>{item.address}</Text>
               </View>
             )}
 
-            {/* Thanh điều hướng chỉ thị hành động */}
-            <View style={styles.actionPromptRow}>
-              <Text style={styles.actionPromptText}>Xem chi tiết tiến trình</Text>
-              <ChevronRight size={14} color="#94A3B8" />
-            </View>
           </View>
         </View>
-      </TouchableOpacity>
+      </View>
     );
   };
 
   return (
     <View style={styles.root}>
       <Stack.Screen options={{ headerShown: false }} />
+      <StatusBar barStyle="light-content" />
 
       <LinearGradient
-        colors={['#1B5E20', '#2E7D32', '#43A047']}
-        style={[styles.header, { paddingTop: insets.top + 12 }]}
+        colors={brandGradient}
+        style={{ paddingTop: insets.top }}
       >
         <View style={styles.headerRow}>
-          <BackButton color="#FFF" size={28} />
-          <View style={styles.headerTitleGroup}>
-            <Leaf size={18} color="rgba(255,255,255,0.85)" />
-            <Text style={styles.headerTitle}>Bài rác của tôi</Text>
-          </View>
-          <View style={{ width: 38 }} />
+          <BackButton size={28} />
+          <Text accessibilityRole="header" style={styles.headerTitle}>Bài rác của tôi</Text>
+          <View style={styles.headerSpacer} />
         </View>
       </LinearGradient>
 
       <View style={styles.tabBar}>
         <TouchableOpacity
           style={[styles.tabItem, activeTab === 'pending' && styles.tabItemActive]}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: activeTab === 'pending' }}
           onPress={() => setActiveTab('pending')}
         >
           <Clock size={14} color={activeTab === 'pending' ? '#2E7D32' : '#94A3B8'} />
@@ -248,6 +227,8 @@ export default function MyListingsScreen() {
 
         <TouchableOpacity
           style={[styles.tabItem, activeTab === 'approved' && styles.tabItemActive]}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: activeTab === 'approved' }}
           onPress={() => setActiveTab('approved')}
         >
           <Check size={14} color={activeTab === 'approved' ? '#2E7D32' : '#94A3B8'} />
@@ -264,7 +245,7 @@ export default function MyListingsScreen() {
 
       {loading ? (
         <View style={styles.loadingBox}>
-          <ActivityIndicator size="large" color="#2E7D32" />
+          <ActivityIndicator size="large" color={Colors.primary} />
           <Text style={styles.loadingText}>Đang tải bài rác...</Text>
         </View>
       ) : (
@@ -272,15 +253,15 @@ export default function MyListingsScreen() {
           data={filtered}
           keyExtractor={(item, i) => item.id || item._id || `listing-${i}`}
           renderItem={renderItem}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + lg }]}
           showsVerticalScrollIndicator={false}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#2E7D32" />
+            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={Colors.primary} />
           }
           ListEmptyComponent={
             <View style={styles.emptyBox}>
               <View style={styles.emptyIconWrap}>
-                <PackageOpen size={40} color="#A5D6A7" />
+                <PackageOpen size={40} color={Colors.primary} />
               </View>
               <Text style={styles.emptyTitle}>Chưa có bài đăng nào</Text>
               <Text style={styles.emptySubtitle}>
@@ -294,41 +275,22 @@ export default function MyListingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F4F6F9' },
+const { xs, sm, md, page, lg } = mobileSpacing;
 
-  header: {
-    paddingHorizontal: 16,
-    paddingBottom: 20,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 4,
-  },
-  headerTitleGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#fff',
-    letterSpacing: 0.3,
-  },
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: Colors.background },
+  headerRow: { minHeight: 50, flexDirection: 'row', alignItems: 'center', paddingHorizontal: xs },
+  headerTitle: { ...mobileType.navigation, flex: 1, textAlign: 'center', color: Colors.white },
+  headerSpacer: { width: 44 },
 
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: '#fff',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    gap: 12,
+    backgroundColor: Colors.card,
+    paddingHorizontal: page,
+    paddingVertical: sm,
+    gap: sm,
     borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
+    borderBottomColor: Colors.border,
     elevation: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -341,13 +303,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 10,
+    paddingVertical: xs,
+    minHeight: 44,
     borderRadius: 12,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: Colors.background,
   },
   tabItemActive: { backgroundColor: '#E8F5E9' },
-  tabText: { fontSize: 13, fontWeight: '700', color: '#94A3B8' },
-  tabTextActive: { color: '#2E7D32' },
+  tabText: { fontSize: 13, fontWeight: '700', color: Colors.textSecondary },
+  tabTextActive: { color: Colors.primary },
   tabBadge: {
     minWidth: 20,
     height: 20,
@@ -358,8 +321,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
   },
   tabBadgeActive: { backgroundColor: '#A5D6A7' },
-  tabBadgeText: { fontSize: 11, fontWeight: '700', color: '#94A3B8' },
-  tabBadgeTextActive: { color: '#1B5E20' },
+  tabBadgeText: { fontSize: 11, fontWeight: '700', color: Colors.textSecondary },
+  tabBadgeTextActive: { color: Colors.primaryDark },
 
   loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   loadingText: { fontSize: 13, color: '#78909C', fontWeight: '500' },
@@ -373,16 +336,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 16,
   },
-  emptyTitle: { fontSize: 16, fontWeight: '700', color: '#475569', marginBottom: 6 },
-  emptySubtitle: { fontSize: 13, color: '#94A3B8', textAlign: 'center', lineHeight: 20 },
+  emptyTitle: { fontSize: 16, fontWeight: '700', color: Colors.textSecondary, marginBottom: 6 },
+  emptySubtitle: { fontSize: 13, color: Colors.textSecondary, textAlign: 'center', lineHeight: 20 },
 
   // List
-  listContent: { padding: 16, paddingBottom: 32, gap: 16 },
+  listContent: { paddingHorizontal: page, paddingTop: md, gap: md },
 
   // Card
   card: {
     backgroundColor: '#fff',
-    borderRadius: 20,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: Colors.border,
     overflow: 'hidden',
     elevation: 3,
     shadowColor: '#000',
@@ -392,42 +357,15 @@ const styles = StyleSheet.create({
   },
   imageWrap: { position: 'relative', height: 160 },
   cardImage: { width: '100%', height: '100%' },
-  imageOverlay: {
-    position: 'absolute',
-    left: 0, right: 0, bottom: 0,
-    height: 60,
-  },
-  priceChip: {
-    position: 'absolute',
-    top: 12, right: 12,
-    backgroundColor: 'rgba(0,0,0,0.7)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
-  },
-  priceChipText: { color: '#fff', fontSize: 13, fontWeight: '800' },
-  weightChip: {
-    position: 'absolute',
-    bottom: 12, left: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: '#2E7D32',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-  },
-  weightChipText: { color: '#fff', fontSize: 12, fontWeight: '700' },
 
-  // Card body
-  cardBody: { padding: 14, gap: 12 },
+  cardBody: { padding: md, gap: sm },
   cardTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  cardIdLabel: { fontSize: 9, fontWeight: '700', color: '#94A3B8', letterSpacing: 0.5 },
-  cardIdValue: { fontSize: 15, fontWeight: '800', color: '#1E293B', marginTop: 1 },
+  cardIdLabel: { fontSize: 12, fontWeight: '600', color: Colors.textSecondary },
+  cardIdValue: { fontSize: 15, fontWeight: '800', color: Colors.text, marginTop: 1 },
   statusBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -442,11 +380,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 8,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: Colors.background,
     borderRadius: 12,
     padding: 10,
   },
-  itemsText: { flex: 1, fontSize: 13, fontWeight: '600', color: '#334155', lineHeight: 18 },
+  itemsText: { ...mobileType.body, flex: 1, fontWeight: '600', color: Colors.text },
 
   statsStrip: {
     flexDirection: 'row',
@@ -457,24 +395,11 @@ const styles = StyleSheet.create({
   },
   statsCell: { flex: 1, alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4, gap: 2 },
   statsDiv: { width: 1, backgroundColor: '#BBF7D0' },
-  statsCellLabel: { fontSize: 10, color: '#718096', fontWeight: '600' },
-  statsCellValue: { fontSize: 14, fontWeight: '800', color: '#1E293B' },
+  statsCellLabel: { fontSize: 12, color: Colors.textSecondary, fontWeight: '600' },
+  statsCellValue: { fontSize: 14, fontWeight: '800', color: Colors.text },
 
-  cardFooter: { gap: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#F1F5F9' },
+  cardFooter: { gap: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: Colors.border },
   footerRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   footerText: { fontSize: 12, color: '#64748B', flex: 1 },
-  footerBold: { fontWeight: '700', color: '#475569' },
-
-  actionPromptRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 4,
-    marginTop: 4,
-  },
-  actionPromptText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#3B82F6',
-  }
+  footerBold: { fontWeight: '700', color: Colors.textSecondary },
 });
