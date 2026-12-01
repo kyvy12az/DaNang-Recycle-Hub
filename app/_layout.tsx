@@ -12,35 +12,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { brandGradient, mobileSpacing, mobileType } from "@/constants/auth-theme";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { SocketProvider, useSocket } from "@/contexts/SocketContext";
-import Toast, { BaseToast, ErrorToast, InfoToast } from 'react-native-toast-message';
-
-const toastConfig = {
-  success: (props: any) => (
-    <BaseToast
-      {...props}
-      style={{ borderLeftColor: '#2E7D32', height: 70, borderRadius: 12, marginTop: 10 }}
-      contentContainerStyle={{ paddingHorizontal: 15 }}
-      text1Style={{ fontSize: 16, fontWeight: '700', color: '#1B5E20' }}
-      text2Style={{ fontSize: 13, color: '#444' }}
-    />
-  ),
-  error: (props: any) => (
-    <ErrorToast
-      {...props}
-      style={{ borderLeftColor: '#D32F2F', height: 70, borderRadius: 12, marginTop: 10 }}
-      text1Style={{ fontSize: 16, fontWeight: '700' }}
-      text2Style={{ fontSize: 13 }}
-    />
-  ),
-  info: (props: any) => (
-    <InfoToast
-      {...props}
-      style={{ borderLeftColor: '#2196F3', height: 70, borderRadius: 12, marginTop: 10 }}
-      text1Style={{ fontSize: 16, fontWeight: '700' }}
-      text2Style={{ fontSize: 13 }}
-    />
-  )
-};
+import Toast from 'react-native-toast-message';
+import { toastConfig } from '@/components/StatusToast';
 
 void SplashScreen.preventAutoHideAsync();
 
